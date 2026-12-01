@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Theme } from "@/data/themes";
 import { cx } from "@/lib/cx";
+import { isReduced } from "@/lib/motion";
 import { sceneBackground } from "@/lib/theme";
 import styles from "./Backdrop.module.css";
 
@@ -12,6 +13,9 @@ type BackdropProps = {
   /** Fundo desfocado e escuro (boot e escolha de perfil). */
   dim?: boolean;
 };
+
+/** Deslocamento máximo do parallax, em px. Tem de ser menor que a sobra do fundo (40px). */
+const REACH = 24;
 
 /**
  * Fundo da tela inteira. Mostra o GIF da cena (quando houver) ou um céu em degradê,
@@ -27,8 +31,46 @@ export function Backdrop({ theme, dim }: BackdropProps) {
     document.documentElement.style.setProperty("--ac", theme.accent);
   }, [theme.accent]);
 
+  const ref = useRef<HTMLDivElement>(null);
+
+  // Parallax: o fundo desliza devagar no sentido contrário ao do mouse, como se estivesse mais longe.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let tx = 0,
+      ty = 0, // alvo (-1..1)
+      x = 0,
+      y = 0, // posição atual
+      raf = 0;
+
+    const loop = () => {
+      x += (tx - x) * 0.06;
+      y += (ty - y) * 0.06;
+      el.style.setProperty("--px", `${(-x * REACH).toFixed(2)}px`);
+      el.style.setProperty("--py", `${(-y * REACH).toFixed(2)}px`);
+      // Para de gastar quadros quando já chegou ao alvo.
+      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.001 ? requestAnimationFrame(loop) : 0;
+    };
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      if (isReduced()) {
+        tx = ty = 0;
+      } else {
+        tx = (e.clientX / window.innerWidth) * 2 - 1;
+        ty = (e.clientY / window.innerHeight) * 2 - 1;
+      }
+      if (!raf) raf = requestAnimationFrame(loop);
+    };
+
+    window.addEventListener("pointermove", onMove);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+
   return (
-    <div className={cx(styles.backdrop, dim && styles.dim)} aria-hidden="true">
+    <div ref={ref} className={cx(styles.backdrop, dim && styles.dim)} aria-hidden="true">
       {layers.map((t) => (
         <div key={t.id} className={styles.layer} style={{ background: sceneBackground(t.palette) }}>
           {t.media && <Image className={styles.media} src={t.media} alt="" fill unoptimized priority />}

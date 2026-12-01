@@ -1,6 +1,8 @@
 .backdrop {
   position: fixed;
   inset: -40px; /* sobra nas bordas para o desfoque não mostrar emenda */
+  transform: translate3d(var(--px, 0px), var(--py, 0px), 0);
+  will-change: transform;
   transition: filter 1.6s var(--ease);
 }
 
