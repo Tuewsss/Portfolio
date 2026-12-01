@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { PROJECTS, type Project } from "@/data/projects";
 import { SCENES, type Theme } from "@/data/themes";
-import { wait, isReduced } from "@/lib/motion";
+import { isReduced } from "@/lib/motion";
 import { sfx, unlockAudio } from "@/lib/sound";
 import { getSave, updateSave, useSave } from "@/lib/storage";
 import { pushToast } from "@/lib/toasts";
@@ -13,7 +13,7 @@ import { Boot } from "./Boot";
 import { ControlCenter, type ControlAction } from "./ControlCenter";
 import { Cursor } from "./Cursor";
 import { Home, VIEWS, type InputMode, type View } from "./home/Home";
-import { Launch } from "./Launch";
+import { ProjectJourney, type JourneyControls } from "./journey/ProjectJourney";
 import { Meteors } from "./Meteors";
 import { Toasts } from "./Toasts";
 import { Users, type UserId } from "./Users";
@@ -99,8 +99,11 @@ export function Console() {
   const edgeHits = useRef(0);
   const visited = useRef(new Set<View>());
   const konamiKeys = useRef<string[]>([]);
+  const journey = useRef<JourneyControls>(null);
 
   const projects = useMemo(() => PROJECTS.filter((p) => !p.secret || save.secret), [save.secret]);
+  /** Projetos da página de apresentação (o secreto não entra na viagem). */
+  const journeyProjects = useMemo(() => PROJECTS.filter((p) => !p.secret), []);
   const soundOn = save.snd !== false;
 
   useEffect(() => {
@@ -174,21 +177,13 @@ export function Console() {
     unlock("open");
   }
 
+  /** Fecha a página do projeto e seleciona, na home, o projeto em que a pessoa parou. */
   function closeProject(i = sel) {
     setOverlay(null);
     setLaunch(null);
     sfx.back();
-    requestAnimationFrame(() => all("[data-tile]")[i]?.focus({ preventScroll: true }));
-  }
-
-  function nextProject() {
-    const count = visibleProjects().filter((p) => !p.secret).length;
-    const i = (sel + 1) % count;
-    closeProject(i);
-    window.setTimeout(() => {
-      select(i, false);
-      window.setTimeout(() => openProject(i), wait(450));
-    }, wait(300));
+    if (i !== sel) select(i, false);
+    else requestAnimationFrame(() => all("[data-tile]")[i]?.focus({ preventScroll: true }));
   }
 
   function controlCenter(open: boolean, quiet = false) {
@@ -291,11 +286,14 @@ export function Console() {
     }
 
     if (overlay === "launch") {
-      if (a === "back" || a === "home") closeProject();
-      else if (a === "up" || a === "down")
-        document.getElementById("launch-body")?.scrollBy({ top: a === "down" ? 260 : -260, behavior: "smooth" });
-      else if (a === "right") nextProject();
+      // Página do projeto: tudo anda para o lado.
+      if (a === "back" || a === "home") {
+        if (journey.current) journey.current.close();
+        else closeProject();
+      } else if (a === "left" || a === "l1") journey.current?.move(-1);
+      else if (a === "right" || a === "r1" || a === "ok") journey.current?.move(1);
       else return false;
+      if (a !== "ok") countNav();
       return true;
     }
 
@@ -490,7 +488,13 @@ export function Console() {
       )}
 
       {overlay === "launch" && launch && (
-        <Launch project={launch.project} from={launch.from} onClose={() => closeProject()} onNext={nextProject} />
+        <ProjectJourney
+          projects={journeyProjects}
+          start={Math.max(0, journeyProjects.indexOf(launch.project))}
+          from={launch.from}
+          controls={journey}
+          onClose={(i) => closeProject(i)}
+        />
       )}
 
       <ControlCenter

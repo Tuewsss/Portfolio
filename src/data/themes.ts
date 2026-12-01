@@ -1,6 +1,12 @@
 /** 5 cores: céu (topo, meio, horizonte) e chão (perto, longe). */
 export type Palette = [string, string, string, string, string];
 
+/** Efeito visual que acompanha o projeto na página dele. */
+export type Effect = "clouds" | "stars" | "glow" | "paper" | "grid" | "none";
+
+/** Fundo claro (texto escuro) ou escuro (texto claro). */
+export type Tone = "light" | "dark";
+
 /** Cena de fundo: cor de destaque, paleta e, opcionalmente, um GIF em /public. */
 export type Theme = {
   id: string;

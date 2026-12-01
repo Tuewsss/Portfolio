@@ -1,0 +1,102 @@
+.effect {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* ===== nuvens: bolhas brancas, macias, passando devagar ===== */
+.cloud {
+  position: absolute;
+  width: calc(340px * var(--s));
+  height: calc(120px * var(--s));
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side at 35% 60%, rgba(255, 255, 255, 0.95), transparent),
+    radial-gradient(closest-side at 60% 40%, rgba(255, 255, 255, 0.9), transparent),
+    radial-gradient(closest-side at 80% 65%, rgba(255, 255, 255, 0.8), transparent);
+  filter: blur(6px);
+  opacity: 0.85;
+  animation: drift linear infinite alternate;
+}
+
+@keyframes drift {
+  from {
+    translate: -60px 0;
+  }
+  to {
+    translate: 60px -10px;
+  }
+}
+
+/* ===== estrelas: pontos que piscam ===== */
+.star {
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+  animation: twinkle ease-in-out infinite alternate;
+}
+
+@keyframes twinkle {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 0.95;
+  }
+}
+
+/* ===== brilho: esferas desfocadas na cor do projeto ===== */
+.orb {
+  position: absolute;
+  width: calc(420px * var(--s));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ac) 45%, transparent), transparent);
+  filter: blur(20px);
+  animation: float ease-in-out infinite alternate;
+}
+
+@keyframes float {
+  from {
+    translate: -40px 20px;
+    scale: 1;
+  }
+  to {
+    translate: 40px -30px;
+    scale: 1.15;
+  }
+}
+
+/* ===== papel: textura de fibra por cima de tudo ===== */
+.paper {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .32  0 0 0 0 .28  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>");
+  mix-blend-mode: multiply;
+  opacity: 0.45;
+}
+
+.paper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 40%, transparent 55%, rgba(60, 50, 40, 0.18));
+}
+
+/* ===== grade: chão tecnológico em perspectiva ===== */
+.floor {
+  position: absolute;
+  left: -50%;
+  right: -50%;
+  bottom: -10%;
+  height: 60%;
+  background:
+    linear-gradient(color-mix(in srgb, var(--ac) 35%, transparent) 1px, transparent 1px) 0 0 / 100% 48px,
+    linear-gradient(90deg, color-mix(in srgb, var(--ac) 35%, transparent) 1px, transparent 1px) 0 0 / 64px 100%;
+  transform: perspective(420px) rotateX(62deg);
+  transform-origin: bottom;
+  mask-image: linear-gradient(transparent, #000 70%);
+  opacity: 0.6;
+}
