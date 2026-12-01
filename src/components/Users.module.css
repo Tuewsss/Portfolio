@@ -29,8 +29,9 @@
 .user {
   display: grid;
   justify-items: center;
+  align-content: start;
   gap: 12px;
-  width: 140px;
+  width: 160px;
   opacity: 0;
   animation: fadeup 0.9s var(--ease) forwards;
   animation-delay: calc(0.35s + var(--i) * 0.13s);

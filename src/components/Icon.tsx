@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { MONO } from "./brandPaths";
 
 export type IconName = "chat" | "d20" | "logo" | "book" | "peak" | "cup" | "on" | "off";
 
@@ -18,7 +19,7 @@ const PATHS: Record<IconName, ReactNode> = {
   logo: (
     <>
       <circle cx="12" cy="12" r="8.6" />
-      <path d="M8.4 15V9.2l3.6 3.3 3.6-3.3V15" />
+      <path d={MONO.d} transform="translate(6.06 8.88) scale(0.00891)" fill="currentColor" strokeWidth={60} />
     </>
   ),
   book: <path d="M4 5.5h6a2 2 0 012 2V19a2 2 0 00-2-2H4zM20 5.5h-6a2 2 0 00-2 2V19a2 2 0 012-2h6z" />,

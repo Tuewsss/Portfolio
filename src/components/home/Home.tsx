@@ -84,7 +84,7 @@ export function Home(props: HomeProps) {
           ))}
         </div>
         <button className={styles.psb} onClick={props.onControlCenter} aria-label="Central de controle" data-cc-toggle>
-          <Logo strokeWidth={1.2} />
+          <Logo />
         </button>
         <div className={cx(styles.keys, styles.right)}>
           <span className={styles.k}>Olá, {GREETING[user]}</span>

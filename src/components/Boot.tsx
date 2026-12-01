@@ -1,12 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PROFILE } from "@/data/profile";
 import { cx } from "@/lib/cx";
 import { wait } from "@/lib/motion";
 import { sfx, unlockAudio } from "@/lib/sound";
 import { useSave } from "@/lib/storage";
-import { Logo } from "./Logo";
+import { Logo, Wordmark } from "./Logo";
 import styles from "./Boot.module.css";
 
 type BootProps = {
@@ -68,15 +67,21 @@ export function Boot({ onDone }: BootProps) {
   return (
     <section className={cx(styles.boot, leaving && styles.leaving)} aria-label="Início">
       <div className={styles.wrap}>
-        <div className={styles.bar} />
-        <Logo className={styles.logo} />
-        <div className={styles.name}>{PROFILE.name}</div>
-        <div className={styles.press}>
-          <i>✕</i>
-          <span>{returning ? "Bem-vindo de volta. Pressione qualquer botão" : "Pressione qualquer botão"}</span>
+        <div className={styles.lockup}>
+          <Logo className={styles.mark} />
+          <span className={styles.divider} />
+          <div className={styles.words}>
+            <h1 className={styles.title}>
+              <Wordmark className={styles.wordmark} />
+            </h1>
+            <div className={styles.tag}>Desenvolvedor de sistemas · Portfólio</div>
+          </div>
         </div>
-        <div className={styles.sub}>Melhor com som. Funciona com mouse, teclado ou controle.</div>
+        <div className={styles.press}>
+          {returning ? "Bem-vindo de volta · Pressione qualquer botão" : "Pressione qualquer botão"}
+        </div>
       </div>
+      <div className={styles.sub}>Melhor com som. Funciona com mouse, teclado ou controle.</div>
     </section>
   );
 }
