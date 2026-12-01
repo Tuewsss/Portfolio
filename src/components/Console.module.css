@@ -1,0 +1,19 @@
+.placeholder {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  padding: 24px;
+  animation: fadeup 0.9s var(--ease) both;
+}
+
+.placeholder h1 {
+  font: 300 clamp(32px, 4vw, 48px) / 1.08 var(--font-title);
+  margin: 0 0 10px;
+}
+
+.placeholder p {
+  color: var(--dim);
+  margin: 0;
+}

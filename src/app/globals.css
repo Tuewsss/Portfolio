@@ -1,0 +1,79 @@
+/* Noite quase preta, branco puro e azul de LED como destaque. */
+:root {
+  color-scheme: dark;
+  --bg: #05070d;
+  --ink: #f4f6fb;
+  --dim: rgba(244, 246, 251, 0.68);
+  --faint: rgba(244, 246, 251, 0.4);
+  --line: rgba(255, 255, 255, 0.14);
+  --blue: #2f6bff;
+  --ac: #2f6bff;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --font-title: var(--font-outfit), system-ui, sans-serif;
+  --font-ui: var(--font-manrope), system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 var(--font-ui);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+@keyframes fadeup {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
