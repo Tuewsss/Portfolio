@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PROFILE } from "@/data/profile";
-import { prefersReducedMotion, sfx, unlockAudio } from "@/lib/sound";
-import { loadSave, updateSave } from "@/lib/storage";
+import { cx } from "@/lib/cx";
+import { wait } from "@/lib/motion";
+import { sfx, unlockAudio } from "@/lib/sound";
+import { useSave } from "@/lib/storage";
 import { Logo } from "./Logo";
 import styles from "./Boot.module.css";
 
@@ -12,15 +14,12 @@ type BootProps = {
   onDone: () => void;
 };
 
-const noSubscribe = () => () => {};
-
 /**
  * Tela de boot: qualquer tecla, clique/toque ou botão do controle "liga o console".
  * Quem já passou por aqui antes vê "Bem-vindo de volta".
  */
 export function Boot({ onDone }: BootProps) {
-  // Lido só no navegador; no servidor assume primeira visita.
-  const returning = useSyncExternalStore(noSubscribe, () => !!loadSave().seen, () => false);
+  const returning = !!useSave().seen;
   const [leaving, setLeaving] = useState(false);
   const started = useRef(false);
   const timer = useRef<number | undefined>(undefined);
@@ -30,9 +29,8 @@ export function Boot({ onDone }: BootProps) {
     started.current = true;
     unlockAudio();
     sfx.boot();
-    updateSave({ seen: true });
     setLeaving(true);
-    timer.current = window.setTimeout(onDone, prefersReducedMotion() ? 50 : 1300);
+    timer.current = window.setTimeout(onDone, wait(1300) || 50);
   }, [onDone]);
 
   useEffect(() => {
@@ -68,7 +66,7 @@ export function Boot({ onDone }: BootProps) {
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   return (
-    <section className={`${styles.boot} ${leaving ? styles.leaving : ""}`} aria-label="Início">
+    <section className={cx(styles.boot, leaving && styles.leaving)} aria-label="Início">
       <div className={styles.wrap}>
         <div className={styles.bar} />
         <Logo className={styles.logo} />

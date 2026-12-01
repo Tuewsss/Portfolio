@@ -1,0 +1,84 @@
+.cc {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 35;
+  padding: 22px max(4vw, 16px) 28px;
+  background: rgba(10, 12, 22, 0.74);
+  backdrop-filter: blur(28px);
+  border-top: 1px solid var(--line);
+  transform: translateY(105%);
+  transition: transform 0.55s var(--ease);
+}
+
+.on {
+  transform: none;
+}
+
+.cc h4 {
+  margin: 0 0 14px;
+  font: 400 15px var(--font-title);
+  color: var(--dim);
+}
+
+.row {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 4px;
+}
+
+.row::-webkit-scrollbar {
+  display: none;
+}
+
+.item {
+  flex: none;
+  width: 124px;
+  height: 124px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px;
+  text-align: left;
+  transition:
+    background 0.3s,
+    color 0.3s,
+    transform 0.3s var(--ease);
+}
+
+.item:hover,
+.item:focus-visible {
+  background: #fff;
+  color: #05070d;
+  transform: translateY(-4px);
+  outline: 0;
+}
+
+.item > span:first-child {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.item b {
+  font-weight: 600;
+  font-size: 15px;
+  display: block;
+}
+
+.item small {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+@media (max-width: 760px) {
+  .item {
+    width: 108px;
+    height: 108px;
+  }
+}

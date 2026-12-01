@@ -1,27 +1,508 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { PROJECTS, type Project } from "@/data/projects";
+import { SCENES, type Theme } from "@/data/themes";
+import { wait, isReduced } from "@/lib/motion";
+import { sfx, unlockAudio } from "@/lib/sound";
+import { getSave, updateSave, useSave } from "@/lib/storage";
+import { pushToast } from "@/lib/toasts";
+import { unlock } from "@/lib/unlock";
+import { Backdrop } from "./Backdrop";
 import { Boot } from "./Boot";
-import styles from "./Console.module.css";
+import { ControlCenter, type ControlAction } from "./ControlCenter";
+import { Cursor } from "./Cursor";
+import { Home, VIEWS, type InputMode, type View } from "./home/Home";
+import { Launch } from "./Launch";
+import { Meteors } from "./Meteors";
+import { Toasts } from "./Toasts";
+import { Users, type UserId } from "./Users";
 
-export type Screen = "boot" | "users" | "home";
+type Screen = "boot" | "users" | "home";
+/** Ações do "controle", vindas do teclado ou do gamepad. */
+type Action = "left" | "right" | "up" | "down" | "ok" | "back" | "l1" | "r1" | "home";
 
-/** Controla em qual tela do "console" o visitante está. */
+const KEYMAP: Record<string, Action> = {
+  ArrowLeft: "left",
+  ArrowRight: "right",
+  ArrowUp: "up",
+  ArrowDown: "down",
+  Enter: "ok",
+  " ": "ok",
+  Escape: "back",
+  Backspace: "back",
+  q: "l1",
+  Q: "l1",
+  "[": "l1",
+  e: "r1",
+  E: "r1",
+  "]": "r1",
+  c: "home",
+  C: "home",
+};
+
+// Botões no layout padrão de gamepad (✕ ○ L1 R1, direcional, PS e Options).
+const PADMAP: Record<number, Action> = {
+  0: "ok",
+  1: "back",
+  4: "l1",
+  5: "r1",
+  12: "up",
+  13: "down",
+  14: "left",
+  15: "right",
+  16: "home",
+  9: "home",
+};
+
+const KONAMI = ["arrowup", "arrowup", "arrowdown", "arrowdown", "arrowleft", "arrowright", "arrowleft", "arrowright", "b", "a"];
+
+/** Projetos visíveis agora (o secreto só depois de encontrado). */
+const visibleProjects = () => PROJECTS.filter((p) => !p.secret || getSave().secret);
+
+const all = <T extends HTMLElement>(selector: string) => [...document.querySelectorAll<T>(selector)];
+
+/** Move o foco entre os elementos de uma lista (com volta ao início). */
+function cycleFocus(selector: string, dir: -1 | 1, wrap = true) {
+  const list = all(selector);
+  if (!list.length) return null;
+  const cur = list.indexOf(document.activeElement as HTMLElement);
+  let next = cur < 0 ? (dir > 0 ? 0 : list.length - 1) : cur + dir;
+  next = wrap ? (next + list.length) % list.length : Math.max(0, Math.min(list.length - 1, next));
+  list[next].focus({ preventScroll: true });
+  return list[next];
+}
+
+/**
+ * O "console": guarda o estado da visita e traduz teclado, mouse e controle
+ * em ações (navegar, abrir, voltar, trocar de aba...).
+ */
 export function Console() {
+  const save = useSave();
   const [screen, setScreen] = useState<Screen>("boot");
-  const toUsers = useCallback(() => setScreen("users"), []);
+  const [user, setUser] = useState<UserId>("visitante");
+  const [view, setView] = useState<View>("projetos");
+  const [sel, setSel] = useState(0);
+  const [overlay, setOverlay] = useState<"launch" | "cc" | null>(null);
+  const [launch, setLaunch] = useState<{ project: Project; from: DOMRect } | null>(null);
+  const [hint, setHint] = useState<InputMode>("kbd");
+  const [calm, setCalm] = useState(false);
+  const [zenSince, setZenSince] = useState(0);
+  const [nudge, setNudge] = useState(0);
+  const [edgeWhisper, setEdgeWhisper] = useState("");
+  const [newSlot, setNewSlot] = useState(-1);
+  const [userWhisper, setUserWhisper] = useState("");
+  const [meteors, setMeteors] = useState(0);
+
+  const lastInput = useRef<"kbd" | "pad" | "mouse">("kbd");
+  const navCount = useRef(0);
+  const edgeHits = useRef(0);
+  const visited = useRef(new Set<View>());
+  const konamiKeys = useRef<string[]>([]);
+
+  const projects = useMemo(() => PROJECTS.filter((p) => !p.secret || save.secret), [save.secret]);
+  const soundOn = save.snd !== false;
+
+  useEffect(() => {
+    document.body.classList.toggle("calm", calm);
+  }, [calm]);
+
+  // ===== ações =====
+
+  function setInput(src: "kbd" | "pad" | "mouse") {
+    lastInput.current = src;
+    if (src !== "mouse") setHint(src);
+  }
+
+  function countNav() {
+    navCount.current++;
+    if (lastInput.current !== "mouse" && navCount.current >= 8) unlock("keys");
+  }
+
+  function goView(v: View, sound = true) {
+    if (v === view) return;
+    setView(v);
+    visited.current.add(v);
+    if (visited.current.size >= VIEWS.length) unlock("tour");
+    if (sound) sfx.move();
+  }
+
+  function select(i: number, sound = true) {
+    const list = visibleProjects();
+    i = Math.max(0, Math.min(list.length - 1, i));
+    setSel(i);
+    if (sound && i !== sel) sfx.move();
+    requestAnimationFrame(() => {
+      const tile = all("[data-tile]")[i];
+      if (!tile) return;
+      tile.scrollIntoView({ inline: "nearest", block: "nearest", behavior: isReduced() ? "auto" : "smooth" });
+      if (lastInput.current !== "mouse") tile.focus({ preventScroll: true });
+    });
+  }
+
+  /** Mostra o projeto secreto "Fora do mapa". */
+  function reveal(byEdge: boolean) {
+    if (!getSave().secret) {
+      updateSave({ secret: true });
+      const last = visibleProjects().length - 1;
+      setNewSlot(last);
+      if (screen === "home" && view === "projetos") select(last, false);
+    }
+    if (byEdge) unlock("edge");
+  }
+
+  /** Insistiu em ir para a direita depois do último projeto. */
+  function hitEdge() {
+    setNudge((n) => n + 1);
+    sfx.error();
+    if (getSave().secret) return;
+    edgeHits.current++;
+    if (edgeHits.current === 2) setEdgeWhisper("Tem certeza que acabou?");
+    if (edgeHits.current >= 3) {
+      setEdgeWhisper("");
+      reveal(true);
+    }
+  }
+
+  function openProject(i = sel) {
+    const p = visibleProjects()[i];
+    const tile = all("[data-tile]")[i];
+    if (!p || p.secret || !tile) return;
+    setLaunch({ project: p, from: tile.getBoundingClientRect() });
+    setOverlay("launch");
+    sfx.ok();
+    unlock("open");
+  }
+
+  function closeProject(i = sel) {
+    setOverlay(null);
+    setLaunch(null);
+    sfx.back();
+    requestAnimationFrame(() => all("[data-tile]")[i]?.focus({ preventScroll: true }));
+  }
+
+  function nextProject() {
+    const count = visibleProjects().filter((p) => !p.secret).length;
+    const i = (sel + 1) % count;
+    closeProject(i);
+    window.setTimeout(() => {
+      select(i, false);
+      window.setTimeout(() => openProject(i), wait(450));
+    }, wait(300));
+  }
+
+  function controlCenter(open: boolean, quiet = false) {
+    if (open && screen !== "home") return;
+    setOverlay(open ? "cc" : null);
+    if (open) sfx.ok();
+    else if (!quiet) sfx.back();
+  }
+
+  function setSound(on: boolean) {
+    updateSave({ snd: on });
+    if (on) {
+      unlockAudio();
+      sfx.ok();
+    }
+  }
+
+  function startZen() {
+    controlCenter(false, true);
+    setZenSince(Date.now());
+    sfx.ok();
+  }
+
+  function endZen() {
+    if (!zenSince || Date.now() - zenSince < 600) return false;
+    setZenSince(0);
+    sfx.back();
+    return true;
+  }
+
+  function onControl(a: ControlAction) {
+    if (a === "snd") setSound(!soundOn);
+    if (a === "calm") setCalm((c) => !c);
+    if (a === "zen") startZen();
+    if (a === "tro") {
+      controlCenter(false, true);
+      goView("perfil");
+    }
+    if (a === "boot") {
+      controlCenter(false, true);
+      setScreen("boot");
+    }
+    if (a === "x") controlCenter(false);
+  }
+
+  function chooseUser(u: UserId) {
+    if (u === "lenda" && !getSave().tro.includes("konami")) {
+      sfx.error();
+      setUserWhisper("Dizem que um código antigo abre este perfil:  ↑ ↑ ↓ ↓ ← → ← → B A");
+      return false;
+    }
+    sfx.ok();
+    setUser(u);
+    setScreen("home");
+    const v: View = u === "recrutador" ? "perfil" : "projetos";
+    setView(v);
+    visited.current.add(v);
+    window.setTimeout(() => unlock("start"), 1400);
+    return true;
+  }
+
+  function clickTile(i: number) {
+    lastInput.current = "mouse";
+    if (i !== sel) return select(i);
+    if (visibleProjects()[i]?.secret) select(0);
+    else openProject(i);
+  }
+
+  function checkKonami(key: string) {
+    konamiKeys.current = [...konamiKeys.current, key.toLowerCase()].slice(-KONAMI.length);
+    if (konamiKeys.current.join() !== KONAMI.join()) return;
+    konamiKeys.current = [];
+    setMeteors(Date.now());
+    window.setTimeout(() => setMeteors(0), 6000);
+    unlock("konami");
+    reveal(false);
+  }
+
+  /** Executa uma ação do "controle". Retorna true se ela foi usada. */
+  function act(a: Action, src: "kbd" | "pad"): boolean {
+    setInput(src);
+    if (zenSince) {
+      endZen();
+      return true;
+    }
+    if (screen === "boot") return false;
+
+    if (screen === "users") {
+      if (a === "left" || a === "right") {
+        cycleFocus("[data-user]", a === "left" ? -1 : 1);
+        sfx.move();
+        return true;
+      }
+      if (a === "ok") {
+        const users = all("[data-user]");
+        (users.find((u) => u === document.activeElement) ?? users[0])?.click();
+        return true;
+      }
+      return false;
+    }
+
+    if (overlay === "launch") {
+      if (a === "back" || a === "home") closeProject();
+      else if (a === "up" || a === "down")
+        document.getElementById("launch-body")?.scrollBy({ top: a === "down" ? 260 : -260, behavior: "smooth" });
+      else if (a === "right") nextProject();
+      else return false;
+      return true;
+    }
+
+    if (overlay === "cc") {
+      if (a === "back" || a === "home") controlCenter(false);
+      else if (a === "left" || a === "right") {
+        cycleFocus("[data-cc]", a === "left" ? -1 : 1);
+        sfx.move();
+      } else if (a === "ok") {
+        const items = all("[data-cc]");
+        (items.find((b) => b === document.activeElement) ?? items[0])?.click();
+      } else return false;
+      return true;
+    }
+
+    if (a === "home") {
+      controlCenter(true);
+      return true;
+    }
+    if (a === "l1" || a === "r1") {
+      const i = VIEWS.indexOf(view) + (a === "l1" ? -1 : 1);
+      goView(VIEWS[(i + VIEWS.length) % VIEWS.length]);
+      countNav();
+      return true;
+    }
+    if (a === "back") {
+      if (view === "projetos") return false;
+      goView("projetos");
+      return true;
+    }
+
+    if (view === "projetos") {
+      if (a === "left") select(sel - 1);
+      else if (a === "right") {
+        if (sel >= visibleProjects().length - 1) hitEdge();
+        else select(sel + 1);
+      } else if (a === "ok") {
+        if (visibleProjects()[sel]?.secret) select(0);
+        else openProject();
+      } else return false;
+      if (a !== "ok") countNav();
+      return true;
+    }
+
+    if (view === "ideias" && (a === "left" || a === "right")) {
+      const card = cycleFocus("[data-idea]", a === "left" ? -1 : 1, false);
+      card?.scrollIntoView({ inline: "center", block: "nearest", behavior: isReduced() ? "auto" : "smooth" });
+      sfx.move();
+      countNav();
+      return true;
+    }
+    return false;
+  }
+
+  // ===== entrada: teclado, controle e mouse =====
+
+  const onKeyDown = useEffectEvent((ev: KeyboardEvent) => {
+    checkKonami(ev.key);
+    const target = ev.target as HTMLElement;
+    if (/INPUT|TEXTAREA|SELECT/.test(target.tagName)) {
+      if (ev.key === "Escape") target.blur();
+      return;
+    }
+    if (ev.metaKey || ev.ctrlKey || ev.altKey || screen === "boot") return;
+    const a = KEYMAP[ev.key];
+    if (!a) return;
+
+    // Enter/Espaço em um botão ou link comum: deixa o navegador clicar.
+    const isTile = target.hasAttribute?.("data-tile");
+    if (a === "ok" && !zenSince && target.closest?.("button,a") && !isTile) return;
+    // Enter em um tile que não é o selecionado: só seleciona.
+    if (a === "ok" && isTile && Number(target.dataset.tile) !== sel) {
+      ev.preventDefault();
+      setInput("kbd");
+      select(Number(target.dataset.tile));
+      return;
+    }
+    if (act(a, "kbd")) ev.preventDefault();
+  });
+
+  const onPadButton = useEffectEvent((a: Action) => {
+    if (screen === "boot") return;
+    unlockAudio();
+    act(a, "pad");
+    if (screen === "home" && (a === "left" || a === "right" || a === "l1" || a === "r1")) unlock("keys");
+  });
+
+  const onPadConnected = useEffectEvent((name: string) => {
+    setInput("pad");
+    pushToast({ icon: "logo", color: "#7fa4ff", small: "Controle conectado", title: name.split("(")[0].trim().slice(0, 30) || "Controle" });
+    sfx.ok();
+  });
+
+  const onPointerDown = useEffectEvent((ev: PointerEvent) => {
+    unlockAudio();
+    if (zenSince) {
+      endZen();
+      return;
+    }
+    const target = ev.target as Element;
+    if (overlay === "cc" && !target.closest?.("[data-cc-panel],[data-cc-toggle]")) {
+      controlCenter(false);
+    }
+  });
+
+  useEffect(() => {
+    const keyDown = (e: KeyboardEvent) => onKeyDown(e);
+    const pointerDown = (e: PointerEvent) => onPointerDown(e);
+    const connected = (e: GamepadEvent) => onPadConnected(e.gamepad.id);
+    window.addEventListener("keydown", keyDown);
+    window.addEventListener("pointerdown", pointerDown);
+    window.addEventListener("gamepadconnected", connected);
+
+    // Controle: lê os botões a cada quadro e dispara só quando um botão é apertado.
+    const held: Record<number, boolean> = {};
+    let stickAt = 0;
+    let raf = 0;
+    const poll = (t: number) => {
+      raf = requestAnimationFrame(poll);
+      const pad = navigator.getGamepads?.().find(Boolean);
+      if (!pad) return;
+      for (const key of Object.keys(PADMAP)) {
+        const i = Number(key);
+        const pressed = !!pad.buttons[i]?.pressed;
+        if (pressed && !held[i]) onPadButton(PADMAP[i]);
+        held[i] = pressed;
+      }
+      const x = pad.axes[0] ?? 0;
+      if (Math.abs(x) > 0.6) {
+        if (t - stickAt > 240) {
+          stickAt = t;
+          onPadButton(x < 0 ? "left" : "right");
+        }
+      } else stickAt = 0;
+    };
+    raf = requestAnimationFrame(poll);
+
+    return () => {
+      window.removeEventListener("keydown", keyDown);
+      window.removeEventListener("pointerdown", pointerDown);
+      window.removeEventListener("gamepadconnected", connected);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  // ===== tela =====
+
+  const theme: Theme =
+    screen !== "home" ? SCENES.start : view === "projetos" ? (projects[sel] ?? projects[0]) : SCENES[view];
 
   return (
     <>
-      {screen === "boot" && <Boot onDone={toUsers} />}
+      <Backdrop theme={theme} dim={screen !== "home"} />
+      <div className={zenSince ? "shade off" : "shade"} />
+      <div className="grain" />
+      {meteors > 0 && <Meteors seed={meteors} />}
 
-      {/* Provisório: a escolha de perfil é a próxima etapa da migração. */}
-      {screen === "users" && (
-        <section className={styles.placeholder} aria-label="Escolha de perfil">
-          <h1>Quem vai explorar?</h1>
-          <p>A escolha de perfil chega na próxima etapa.</p>
-        </section>
+      {screen === "boot" && (
+        <Boot
+          onDone={() => {
+            updateSave({ seen: true });
+            setScreen("users");
+          }}
+        />
       )}
+
+      {screen === "users" && (
+        <Users legendUnlocked={save.tro.includes("konami")} whisper={userWhisper} onChoose={chooseUser} />
+      )}
+
+      {screen === "home" && (
+        <Home
+          view={view}
+          onView={(v) => goView(v)}
+          projects={projects}
+          sel={sel}
+          onTile={clickTile}
+          onOpen={() => openProject()}
+          onFirst={() => select(0)}
+          onZen={startZen}
+          nudge={nudge}
+          edgeWhisper={edgeWhisper}
+          newSlot={newSlot}
+          user={user}
+          hint={hint}
+          trophies={save.tro.length}
+          soundOn={soundOn}
+          onSound={() => setSound(!soundOn)}
+          onControlCenter={() => controlCenter(overlay !== "cc")}
+          hidden={overlay === "launch" || zenSince > 0}
+        />
+      )}
+
+      {overlay === "launch" && launch && (
+        <Launch project={launch.project} from={launch.from} onClose={() => closeProject()} onNext={nextProject} />
+      )}
+
+      <ControlCenter
+        open={overlay === "cc"}
+        soundOn={soundOn}
+        calm={calm}
+        trophies={save.tro.length}
+        onAction={onControl}
+      />
+      <Toasts />
+      {zenSince > 0 && <div className="zen-hint">Pressione qualquer tecla para voltar</div>}
+      <Cursor />
     </>
   );
 }

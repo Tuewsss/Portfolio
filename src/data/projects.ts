@@ -1,4 +1,5 @@
-export type IconName = "chat" | "d20" | "logo" | "book" | "peak";
+import type { IconName } from "@/components/Icon";
+import type { Palette } from "./themes";
 
 export type Project = {
   id: string;
@@ -11,8 +12,8 @@ export type Project = {
   icon: IconName;
   /** Cor de destaque do projeto. */
   accent: string;
-  /** Cores do tile (degradê) enquanto não houver GIF. */
-  palette: [string, string, string, string, string];
+  /** Cores do tile e do fundo enquanto não houver GIF. */
+  palette: Palette;
   /** GIF do sistema rodando, dentro de /public (ex.: "/media/atende.gif"). */
   media?: string;
   /** Link do repositório. Se faltar, usa o GitHub do perfil. */

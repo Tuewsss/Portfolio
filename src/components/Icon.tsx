@@ -1,0 +1,61 @@
+import type { ReactNode } from "react";
+
+export type IconName = "chat" | "d20" | "logo" | "book" | "peak" | "cup" | "on" | "off";
+
+const PATHS: Record<IconName, ReactNode> = {
+  chat: (
+    <>
+      <path d="M4 5.5h16v10.5H10l-4.5 3.5V16H4z" />
+      <path d="M8.5 10.8h.01M12 10.8h.01M15.5 10.8h.01" strokeWidth={2.6} />
+    </>
+  ),
+  d20: (
+    <>
+      <path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z" />
+      <path d="M12 7.6l4.2 7.2H7.8zM12 2.8v4.8M4 16.6l3.8-1.8M20 16.6l-3.8-1.8" />
+    </>
+  ),
+  logo: (
+    <>
+      <circle cx="12" cy="12" r="8.6" />
+      <path d="M8.4 15V9.2l3.6 3.3 3.6-3.3V15" />
+    </>
+  ),
+  book: <path d="M4 5.5h6a2 2 0 012 2V19a2 2 0 00-2-2H4zM20 5.5h-6a2 2 0 00-2 2V19a2 2 0 012-2h6z" />,
+  peak: (
+    <>
+      <path d="M3 18.5l6-9 4 5 3-3 5 7z" />
+      <circle cx="17" cy="6.5" r="1.6" />
+    </>
+  ),
+  cup: <path d="M8 4h8v5a4 4 0 01-8 0zM8 6H5a3 3 0 003 4.5M16 6h3a3 3 0 01-3 4.5M12 13v4M8.5 20h7" />,
+  on: (
+    <>
+      <path d="M4 9.5v5h4l5 4v-13l-5 4z" />
+      <path d="M16.5 9a4 4 0 010 6M19 6.5a7.5 7.5 0 010 11" />
+    </>
+  ),
+  off: (
+    <>
+      <path d="M4 9.5v5h4l5 4v-13l-5 4z" />
+      <path d="M17 9.5l5 5M22 9.5l-5 5" />
+    </>
+  ),
+};
+
+export function Icon({ name, className }: { name: IconName; className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      {PATHS[name]}
+    </svg>
+  );
+}

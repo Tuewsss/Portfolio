@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import type { TrophyId } from "@/data/trophies";
 
 /** O que fica salvo no navegador entre uma visita e outra. */
@@ -13,23 +14,45 @@ export type SaveData = {
 };
 
 const KEY = "mm-port";
+const EMPTY: SaveData = { tro: [] };
+const listeners = new Set<() => void>();
+let cache: SaveData | null = null;
 
-export function loadSave(): SaveData {
-  if (typeof window === "undefined") return { tro: [] };
+function read(): SaveData {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || "{}") || {};
     return { ...raw, tro: Array.isArray(raw.tro) ? raw.tro : [] };
   } catch {
-    return { tro: [] };
+    return EMPTY;
   }
 }
 
+/** Dados salvos atuais (no servidor, sempre vazio). */
+export function getSave(): SaveData {
+  if (typeof window === "undefined") return EMPTY;
+  return (cache ??= read());
+}
+
+/** Atualiza os dados salvos e avisa quem estiver usando `useSave`. */
 export function updateSave(change: Partial<SaveData>): SaveData {
-  const next = { ...loadSave(), ...change };
+  cache = { ...getSave(), ...change };
   try {
-    localStorage.setItem(KEY, JSON.stringify(next));
+    localStorage.setItem(KEY, JSON.stringify(cache));
   } catch {
-    // navegador sem localStorage (modo privado, por exemplo): segue sem salvar
+    // navegador sem localStorage (modo privado, por exemplo): segue só em memória
   }
-  return next;
+  listeners.forEach((l) => l());
+  return cache;
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/** Hook: dados salvos, atualizados automaticamente. */
+export function useSave() {
+  return useSyncExternalStore(subscribe, getSave, () => EMPTY);
 }

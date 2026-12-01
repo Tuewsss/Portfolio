@@ -1,0 +1,155 @@
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+  gap: 22px;
+  max-width: 1240px;
+  margin: 0 auto;
+  align-items: start;
+}
+
+.side {
+  display: grid;
+  gap: 22px;
+}
+
+/* ===== cartão de jogador ===== */
+.ring {
+  position: relative;
+  width: 136px;
+  height: 136px;
+  margin-bottom: 22px;
+}
+
+.ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.ini {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 400 42px var(--font-title);
+  background: linear-gradient(150deg, #2f6bff, #0b1a40);
+}
+
+.lvl {
+  position: absolute;
+  right: -10px;
+  bottom: 6px;
+  background: #fff;
+  color: #05070d;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 4px 11px;
+  border-radius: 999px;
+}
+
+.player h2 {
+  font: 400 30px/1.1 var(--font-title);
+  margin: 0 0 4px;
+}
+
+.role {
+  color: var(--dim);
+  margin: 0 0 4px;
+}
+
+.next {
+  font-size: 13px;
+  color: var(--faint);
+  margin: 0 0 22px;
+}
+
+.kv {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.kv div {
+  display: grid;
+  gap: 2px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.kv dt {
+  font-size: 13px;
+  color: var(--faint);
+}
+
+.kv dd {
+  margin: 0;
+}
+
+/* ===== listas de troféus ===== */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.list li {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 0;
+}
+
+.list b {
+  display: block;
+  font-weight: 600;
+}
+
+.list small {
+  color: var(--dim);
+  font-size: 14px;
+}
+
+.off {
+  opacity: 0.42;
+}
+
+.tier {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.prog {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: -4px 0 10px;
+  font-size: 14px;
+  color: var(--dim);
+}
+
+.bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #7fa4ff, #fff);
+  border-radius: 9px;
+  transition: width 0.8s var(--ease);
+}
+
+@media (max-width: 760px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

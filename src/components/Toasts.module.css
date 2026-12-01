@@ -1,0 +1,57 @@
+.toasts {
+  position: fixed;
+  top: 86px;
+  right: max(4vw, 16px);
+  z-index: 50;
+  display: grid;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 20px 12px 12px;
+  border-radius: 20px;
+  background: rgba(12, 16, 28, 0.86);
+  backdrop-filter: blur(22px);
+  border: 1px solid var(--line);
+  width: min(340px, 86vw);
+  animation: in 0.7s var(--ease) both;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+}
+
+.out {
+  animation: out 0.5s var(--ease) forwards;
+}
+
+.toast small {
+  display: block;
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.toast b {
+  font-weight: 600;
+}
+
+@keyframes in {
+  from {
+    opacity: 0;
+    transform: translateX(40px) scale(0.96);
+  }
+}
+
+@keyframes out {
+  to {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+
+@media (max-width: 760px) {
+  .toasts {
+    top: 72px;
+  }
+}

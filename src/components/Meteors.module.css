@@ -1,0 +1,29 @@
+.sky {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 4;
+}
+
+.sky span {
+  position: absolute;
+  height: 1.4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #fff, transparent);
+  transform-origin: left center;
+  rotate: -21deg;
+  opacity: 0;
+  animation: shoot linear forwards;
+}
+
+@keyframes shoot {
+  0% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  100% {
+    opacity: 0;
+    translate: -520px 200px;
+  }
+}

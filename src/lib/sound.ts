@@ -1,4 +1,4 @@
-import { loadSave } from "./storage";
+import { getSave } from "./storage";
 
 // Sons sintetizados na hora com a Web Audio API (nenhum arquivo de áudio).
 
@@ -19,10 +19,6 @@ export function unlockAudio() {
   }
 }
 
-function soundOn() {
-  return loadSave().snd !== false;
-}
-
 function tone(
   freq: number,
   dur: number,
@@ -31,7 +27,7 @@ function tone(
   delay = 0,
   toFreq?: number,
 ) {
-  if (!ctx || !soundOn()) return;
+  if (!ctx || getSave().snd === false) return;
   try {
     const t = ctx.currentTime + delay;
     const osc = ctx.createOscillator();
@@ -67,7 +63,3 @@ export const sfx = {
   },
   error: () => tone(220, 0.18, "square", 0.015),
 };
-
-export function prefersReducedMotion() {
-  return typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
