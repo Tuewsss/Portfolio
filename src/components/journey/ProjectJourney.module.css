@@ -66,10 +66,17 @@
 .stage {
   position: fixed;
   inset: 0;
+  overflow: clip; /* nada de rolagem do navegador: quem move é a câmera */
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.8s;
   touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+}
+
+.stage:active {
+  cursor: grabbing;
 }
 
 .stage:focus {
@@ -81,24 +88,17 @@
   visibility: visible;
 }
 
+/* a faixa é movida quadro a quadro pelo JS (--x = posição da câmera, em vw) */
 .track {
   display: flex;
   height: 100%;
-  transition: transform 0.95s cubic-bezier(0.65, 0, 0.2, 1);
   will-change: transform;
 }
 
-.bump {
-  animation: bump 0.45s;
-}
-
-@keyframes bump {
-  30% {
-    translate: -24px 0;
-  }
-  60% {
-    translate: 10px 0;
-  }
+/* parallax: --depth positivo = anda mais devagar que a câmera (parece longe);
+   negativo = um pouco mais rápido (parece perto e afasta um capítulo do outro) */
+.par {
+  translate: calc((var(--x) - var(--p)) * var(--depth, 0) * 1vw) 0;
 }
 
 /* um projeto inteiro: fundo e efeito contínuos por todos os capítulos */
@@ -108,6 +108,14 @@
   height: 100%;
   display: flex;
   color: var(--ink);
+  overflow: clip;
+}
+
+/* efeito do projeto ao fundo, bem mais lento que o conteúdo */
+.far {
+  position: absolute;
+  inset: 0;
+  translate: calc((var(--x) - var(--g)) * 0.45vw) 0;
 }
 
 /* fundo claro: texto escuro */
@@ -160,11 +168,21 @@
   background: linear-gradient(90deg, transparent, var(--ac-strong), transparent);
 }
 
+/* GIF do projeto desfocado ao fundo: acompanha a câmera (fica parado na tela) */
 .ambient {
-  object-fit: cover;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100%;
+  translate: calc((var(--x) - var(--g)) * 1vw) 0;
   opacity: 0.16;
   filter: blur(26px) saturate(1.2);
   mix-blend-mode: luminosity;
+}
+
+.ambient img {
+  object-fit: cover;
 }
 
 .panel {
@@ -177,19 +195,22 @@
   padding: 120px max(8vw, 24px) 150px;
 }
 
-/* textos e imagens entram quando o capítulo fica ativo */
+/* textos e imagens vão aparecendo conforme entram na tela */
 .rv {
   opacity: 0;
-  transform: translateX(60px);
+  transform: translateX(90px);
+  filter: blur(6px);
   transition:
-    opacity 0.7s var(--ease),
-    transform 0.9s var(--ease);
+    opacity 1.1s var(--ease),
+    transform 1.6s var(--ease),
+    filter 1.1s var(--ease);
 }
 
-.active .rv {
+.rv.in {
   opacity: 1;
   transform: none;
-  transition-delay: calc(0.35s + var(--d, 0) * 0.09s);
+  filter: none;
+  transition-delay: calc(var(--d, 0) * 0.14s);
 }
 
 .kicker {
@@ -670,9 +691,8 @@
   background: rgba(255, 255, 255, 0.16);
 }
 
-.arrow:disabled {
-  opacity: 0;
-  pointer-events: none;
+.arrow:active {
+  scale: 0.94;
 }
 
 .prev {
@@ -686,50 +706,82 @@
 .progress {
   position: absolute;
   left: max(4vw, 16px);
-  right: max(4vw, 16px);
   bottom: 28px;
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 24px;
 }
 
-.progress > div:first-child {
+.where {
   display: grid;
   gap: 2px;
+  min-width: 150px;
 }
 
-.progress b {
+.where b {
   font: 500 18px var(--font-title);
 }
 
-.progress span {
+.where span {
   font-size: 13px;
   color: var(--dim);
 }
 
-.dots {
-  display: flex;
-  gap: 8px;
-  flex: 1;
-}
-
-.dots i {
-  width: 22px;
+/* barra contínua: quanto do projeto atual já foi percorrido */
+.track2 {
+  position: relative;
+  width: min(220px, 18vw);
   height: 3px;
   border-radius: 3px;
   background: var(--line);
-  transition:
-    width 0.5s var(--ease),
-    background 0.5s;
+  overflow: hidden;
 }
 
-.dots i.on {
-  width: 52px;
+.track2 i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
   background: var(--ink);
+  border-radius: 3px;
 }
 
-.progress small {
-  margin-left: auto;
+.skip {
+  display: flex;
+  gap: 6px;
+}
+
+.skip button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dim);
+  transition:
+    background 0.25s,
+    color 0.25s;
+}
+
+.skip button:hover {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  color: var(--ink);
+}
+
+.skip kbd {
+  font: inherit;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+
+.hint {
+  position: absolute;
+  right: max(4vw, 16px);
+  bottom: 38px;
   font-size: 13px;
   color: var(--faint);
 }
@@ -777,7 +829,9 @@
     overflow-y: auto;
   }
   .arrow,
-  .progress small {
+  .hint,
+  .skip,
+  .track2 {
     display: none;
   }
   .counter {

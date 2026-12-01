@@ -286,14 +286,14 @@ export function Console() {
     }
 
     if (overlay === "launch") {
-      // Página do projeto: tudo anda para o lado.
+      // Página do projeto: ← → (segurar) e o analógico são lidos pela própria página, como uma câmera.
       if (a === "back" || a === "home") {
         if (journey.current) journey.current.close();
         else closeProject();
-      } else if (a === "left" || a === "l1") journey.current?.move(-1);
-      else if (a === "right" || a === "r1" || a === "ok") journey.current?.move(1);
+      } else if (a === "l1" || a === "r1") journey.current?.jump(a === "l1" ? -1 : 1);
+      else if (a === "ok") journey.current?.next();
+      else if (a === "left" || a === "right") countNav();
       else return false;
-      if (a !== "ok") countNav();
       return true;
     }
 
