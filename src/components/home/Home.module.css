@@ -160,6 +160,11 @@
   animation-delay: calc(var(--i) * 45ms);
 }
 
+/* projeto com marca: a palavra no degradê da marca, clareado para aparecer sobre o chão escuro */
+.big.branded span {
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--b-g2) 34%, transparent), transparent 78%);
+}
+
 @keyframes rise {
   from {
     transform: translateY(35%);

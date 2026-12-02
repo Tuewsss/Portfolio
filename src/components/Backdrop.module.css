@@ -22,6 +22,12 @@
   }
 }
 
+/* efeito da cena (nuvens, estrelas...) só no céu, acima do horizonte (61%) */
+.sky {
+  position: absolute;
+  inset: 0 0 42% 0;
+}
+
 .media {
   object-fit: cover;
 }

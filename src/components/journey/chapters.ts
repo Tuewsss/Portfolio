@@ -1,22 +1,15 @@
 import type { Project } from "@/data/projects";
 
-/** Um capítulo (uma tela) da página do projeto. */
-export type Chapter =
-  | { kind: "cover" }
-  | { kind: "story" }
-  | { kind: "steps" }
-  | { kind: "features" }
-  | { kind: "media"; item: { src: string; caption: string }; n: number; total: number }
-  | { kind: "role" }
-  | { kind: "sheet" };
+/**
+ * Um capítulo (uma tela) da página do projeto. Padrão de todos os projetos, curto e sem imagens:
+ * capa → a história → como funciona (pastas) → ficha.
+ */
+export type Chapter = { kind: "cover" } | { kind: "story" } | { kind: "folders" } | { kind: "sheet" };
 
 export const CHAPTER_NAMES: Record<Chapter["kind"], string> = {
   cover: "Capa",
   story: "A história",
-  steps: "Como funciona",
-  features: "O que ele faz",
-  media: "Galeria",
-  role: "Meu papel",
+  folders: "Como funciona",
   sheet: "Ficha",
 };
 
@@ -30,10 +23,7 @@ export type Segment =
 export function chaptersOf(p: Project): Chapter[] {
   const list: Chapter[] = [{ kind: "cover" }];
   if (p.problem) list.push({ kind: "story" });
-  if (p.steps?.length) list.push({ kind: "steps" });
-  if (p.features?.length) list.push({ kind: "features" });
-  p.gallery?.forEach((item, i, all) => list.push({ kind: "media", item, n: i + 1, total: all.length }));
-  if (p.role || p.learnings?.length) list.push({ kind: "role" });
+  if (p.folders?.length) list.push({ kind: "folders" });
   list.push({ kind: "sheet" });
   return list;
 }

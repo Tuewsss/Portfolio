@@ -100,6 +100,30 @@
   height: 48px;
 }
 
+/* ===== tile com marca: fundo da marca (branco) e o símbolo dela, sem sombra branca ===== */
+.branded .tile {
+  background: linear-gradient(160deg, var(--b-surface) 35%, color-mix(in srgb, var(--b-surface) 86%, var(--b-primary)));
+}
+
+.branded .tile svg {
+  width: 52px;
+  height: 52px;
+  filter: drop-shadow(0 4px 10px color-mix(in srgb, var(--b-primary) 22%, transparent));
+}
+
+.branded.sel .tile svg {
+  width: 76px;
+  height: 76px;
+}
+
+.branded .tile::after {
+  background: radial-gradient(
+    130px circle at var(--mx, 50%) var(--my, 30%),
+    color-mix(in srgb, var(--b-primary) 14%, transparent),
+    transparent 60%
+  );
+}
+
 .tl {
   max-width: 0;
   opacity: 0;
@@ -251,6 +275,37 @@
   line-height: 1.45;
 }
 
+/* ===== cartões com marca: brancos, título na cor dos títulos da marca, símbolo na cor principal ===== */
+.branded .gc {
+  background: color-mix(in srgb, var(--b-surface) 92%, transparent);
+  border-color: color-mix(in srgb, var(--b-primary) 22%, transparent);
+  box-shadow: 0 18px 40px rgba(4, 16, 40, 0.28);
+}
+
+.branded .gc:hover {
+  background: var(--b-surface);
+}
+
+.branded .gc::after {
+  background: radial-gradient(
+    160px circle at var(--mx, 50%) var(--my, 0),
+    color-mix(in srgb, var(--b-primary) 12%, transparent),
+    transparent 65%
+  );
+}
+
+.branded .sh {
+  color: var(--b-primary);
+}
+
+.branded .gc h3 {
+  color: var(--b-ink);
+}
+
+.branded .gc p {
+  color: color-mix(in srgb, var(--b-ink) 68%, transparent);
+}
+
 @media (max-width: 1100px) {
   .gc:nth-child(3) {
     display: none;
@@ -284,6 +339,14 @@
   .sel .tile svg {
     width: 36px;
     height: 36px;
+  }
+  .branded .tile svg {
+    width: 38px;
+    height: 38px;
+  }
+  .branded.sel .tile svg {
+    width: 54px;
+    height: 54px;
   }
   .sel .tl {
     max-width: 0;

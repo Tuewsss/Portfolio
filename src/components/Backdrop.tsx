@@ -6,6 +6,7 @@ import type { Theme } from "@/data/themes";
 import { cx } from "@/lib/cx";
 import { isReduced } from "@/lib/motion";
 import { sceneBackground } from "@/lib/theme";
+import { SceneEffect } from "./journey/SceneEffect";
 import styles from "./Backdrop.module.css";
 
 type BackdropProps = {
@@ -74,6 +75,11 @@ export function Backdrop({ theme, dim }: BackdropProps) {
       {layers.map((t) => (
         <div key={t.id} className={styles.layer} style={{ background: sceneBackground(t.palette) }}>
           {t.media && <Image className={styles.media} src={t.media} alt="" fill unoptimized priority />}
+          {!t.media && t.effect && t.effect !== "none" && (
+            <div className={styles.sky}>
+              <SceneEffect effect={t.effect} seed={t.id} span={2} />
+            </div>
+          )}
         </div>
       ))}
     </div>

@@ -4,8 +4,8 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import { CONTACT } from "@/data/profile";
 import type { Project } from "@/data/projects";
 import { cx } from "@/lib/cx";
-import { tileBackground } from "@/lib/theme";
-import { Icon } from "../Icon";
+import { brandVars, tileBackground } from "@/lib/theme";
+import { ProjectMark } from "../ProjectMark";
 import styles from "./ProjectsView.module.css";
 
 export type ProjectsViewProps = {
@@ -27,8 +27,9 @@ export type ProjectsViewProps = {
 
 const SYMBOLS = ["△", "○", "✕", "□"];
 
-/** Link para o código: o repositório do projeto ou, se não houver, o GitHub do perfil. */
+/** Link para o código: o repositório do projeto ou, se não houver, o GitHub do perfil. Privado (`null`): nenhum. */
 export function codeLink(p: Project) {
+  if (p.repo === null) return "";
   return p.repo || CONTACT.github;
 }
 
@@ -64,19 +65,24 @@ export function ProjectsView({
         {projects.map((q, i) => (
           <div
             key={q.id}
-            className={cx(styles.slot, i === sel && styles.sel, i === newSlot && styles.isNew)}
-            style={{ "--ac": q.accent } as CSSProperties}
+            className={cx(
+              styles.slot,
+              q.brand && styles.branded,
+              i === sel && styles.sel,
+              i === newSlot && styles.isNew,
+            )}
+            style={{ "--ac": q.accent, ...brandVars(q.brand) } as CSSProperties}
           >
             <button
               className={styles.tile}
               data-tile={i}
               data-glow
-              style={{ background: tileBackground(q.palette) }}
+              style={q.brand ? undefined : { background: tileBackground(q.palette) }}
               aria-label={q.name}
               aria-current={i === sel ? "true" : undefined}
               onClick={() => onTile(i)}
             >
-              <Icon name={q.icon} />
+              <ProjectMark project={q} />
             </button>
             <span className={styles.tl}>{q.name}</span>
           </div>
@@ -120,7 +126,11 @@ export function ProjectsView({
           </div>
         </div>
 
-        <div className={styles.cards} key={`${p.id}-cards`}>
+        <div
+          className={cx(styles.cards, p.brand && styles.branded)}
+          key={`${p.id}-cards`}
+          style={brandVars(p.brand)}
+        >
           {p.cards.map(([title, text], i) => (
             <div className={styles.gc} key={title} data-glow style={{ "--i": i } as CSSProperties}>
               <span className={styles.sh}>{SYMBOLS[i]}</span>

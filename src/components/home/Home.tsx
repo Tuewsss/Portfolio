@@ -3,6 +3,7 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import type { Project } from "@/data/projects";
 import { cx } from "@/lib/cx";
+import { brandVars } from "@/lib/theme";
 import { useMinute } from "@/lib/time";
 import { Icon } from "../Icon";
 import { Logo } from "../Logo";
@@ -52,7 +53,12 @@ export function Home(props: HomeProps) {
       <TopBar {...props} />
 
       {view === "projetos" && (
-        <div className={styles.big} aria-hidden="true" key={project.id}>
+        <div
+          className={cx(styles.big, project.brand && styles.branded)}
+          aria-hidden="true"
+          key={project.id}
+          style={brandVars(project.brand)}
+        >
           {[...project.word].map((c, i) => (
             <span key={i} style={{ "--i": i } as CSSProperties}>
               {c}

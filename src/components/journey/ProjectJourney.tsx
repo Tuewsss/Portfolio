@@ -11,16 +11,17 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { CONTACT } from "@/data/profile";
 import type { Project } from "@/data/projects";
 import { SCENES } from "@/data/themes";
 import { cx } from "@/lib/cx";
 import { isReduced, wait } from "@/lib/motion";
 import { sfx } from "@/lib/sound";
-import { journeyBackground } from "@/lib/theme";
-import { Icon } from "../Icon";
+import { brandVars, journeyBackground } from "@/lib/theme";
+import { codeLink } from "../home/ProjectsView";
 import { Logo } from "../Logo";
+import { ProjectMark } from "../ProjectMark";
 import { buildJourney, CHAPTER_NAMES, type Chapter } from "./chapters";
+import { Folders } from "./Folders";
 import { SceneEffect } from "./SceneEffect";
 import styles from "./ProjectJourney.module.css";
 
@@ -57,7 +58,6 @@ const FOLLOW = 4.5;
 const DEADZONE = 0.15;
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
-const codeOf = (p: Project) => p.repo || CONTACT.github;
 
 /**
  * Página do projeto: a tela fica fixa e a história corre para o lado, livre, como mover a câmera
@@ -79,6 +79,8 @@ export function ProjectJourney({ projects, start, from, controls, onClose }: Pro
   const stageRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLElement>(null);
+  /** Pasta aberta no "Como funciona" (chave: projeto + índice). */
+  const [folder, setFolder] = useState<string | null>(null);
 
   /** Estado da câmera (fora do React: muda a cada quadro). Posições em "telas" (1 = 100vw). */
   const cam = useRef({
@@ -102,7 +104,13 @@ export function ProjectJourney({ projects, start, from, controls, onClose }: Pro
       glideTo(Math.floor(cam.current.target + 0.5) + 1);
       sfx.move();
     },
-    close: () => onClose(owner[cam.current.idx]),
+    // Esc / ○ fecha primeiro a pasta aberta e só depois a página.
+    close: () => {
+      if (folder) {
+        setFolder(null);
+        sfx.back();
+      } else onClose(owner[cam.current.idx]);
+    },
   }));
 
   // Abertura: tile cresce → logo respira → página aparece.
@@ -197,6 +205,7 @@ export function ProjectJourney({ projects, start, from, controls, onClose }: Pro
       if (idx !== c.idx) {
         c.idx = idx;
         setIndex(idx);
+        setFolder(null); // saiu do capítulo: a pasta aberta fecha
       }
 
       // Barra de progresso do projeto atual.
@@ -210,7 +219,7 @@ export function ProjectJourney({ projects, start, from, controls, onClose }: Pro
     return () => cancelAnimationFrame(raf);
   }, [segments, owner, max]);
 
-  // Textos e imagens aparecem conforme entram na tela (e somem ao sair, para reaparecer na volta).
+  // Os textos aparecem conforme entram na tela (e somem ao sair, para reaparecer na volta).
   const ready = phase >= 3;
   useEffect(() => {
     const stage = stageRef.current;
@@ -293,7 +302,7 @@ export function ProjectJourney({ projects, start, from, controls, onClose }: Pro
       role="dialog"
       aria-modal="true"
       aria-label={current.name}
-      style={{ "--ac": current.accent } as CSSProperties}
+      style={{ "--ac": current.accent, ...brandVars(current.brand) } as CSSProperties}
     >
       <div className={styles.opening} style={{ ...openBg, background: journeyBackground(opening.palette, opening.tone) }} />
       <div className={styles.splash}>
@@ -364,13 +373,19 @@ export function ProjectJourney({ projects, start, from, controls, onClose }: Pro
             return (
               <section
                 key={p.id}
-                className={cx(styles.group, p.tone === "light" && styles.light)}
+                className={cx(
+                  styles.group,
+                  p.tone === "light" && styles.light,
+                  p.brand && styles.branded,
+                  p.brand?.font && styles.brandFont,
+                )}
                 style={
                   {
                     width: `${s.chapters.length * 100}vw`,
                     background: journeyBackground(p.palette, p.tone),
                     "--ac": p.accent,
                     "--g": s.start * 100,
+                    ...brandVars(p.brand),
                   } as CSSProperties
                 }
               >
@@ -393,6 +408,12 @@ export function ProjectJourney({ projects, start, from, controls, onClose }: Pro
                         steps={s.chapters.length}
                         near={Math.abs(index - at) <= 1}
                         onClose={() => onClose(pi)}
+                        openFolder={folder?.startsWith(`${p.id}:`) ? Number(folder.split(":")[1]) : -1}
+                        onFolder={(i) => {
+                          setFolder(i < 0 ? null : `${p.id}:${i}`);
+                          if (i < 0) sfx.back();
+                          else sfx.ok();
+                        }}
                       />
                     </div>
                   );
@@ -499,6 +520,8 @@ function ChapterView({
   steps,
   near,
   onClose,
+  openFolder,
+  onFolder,
 }: {
   project: Project;
   chapter: Chapter;
@@ -506,6 +529,9 @@ function ChapterView({
   steps: number;
   near: boolean;
   onClose: () => void;
+  /** Índice da pasta aberta deste projeto (-1: nenhuma). */
+  openFolder: number;
+  onFolder: (i: number) => void;
 }) {
   const kicker = (
     <span className={cx(styles.kicker, styles.rv)}>
@@ -517,6 +543,10 @@ function ChapterView({
     case "cover":
       return (
         <div className={styles.cover}>
+          {/* depth negativo: sai pela esquerda junto da capa, sem invadir a história */}
+          {p.brand?.backdrop && (
+            <span className={cx(styles.watermark, styles.soft, styles.par)} style={{ "--depth": -0.2 } as CSSProperties} />
+          )}
           <div className={styles.par} style={{ "--depth": -0.05 } as CSSProperties}>
             <div className={cx("meta", styles.rv)}>
               <span className="dot" />
@@ -538,9 +568,13 @@ function ChapterView({
             <div className={styles.rv} style={reveal(2)}>
               {p.media ? (
                 <BrowserFrame src={p.media} label={p.name} near={near} />
+              ) : p.brand?.logo ? (
+                <div className={styles.brandCard}>
+                  <Image src={p.brand.logo} alt={`Logo da ${p.name}`} width={640} height={203} unoptimized />
+                </div>
               ) : (
                 <div className={styles.emblem}>
-                  <Icon name={p.icon} />
+                  <ProjectMark project={p} />
                 </div>
               )}
             </div>
@@ -550,118 +584,78 @@ function ChapterView({
 
     case "story":
       return (
-        <div className={cx(styles.story, styles.par)} style={{ "--depth": -0.07 } as CSSProperties}>
-          {kicker}
-          <p className={cx(styles.big, styles.rv)} style={reveal(1)}>
-            {p.problem}
-          </p>
-        </div>
-      );
-
-    case "steps":
-      return (
-        <div className={styles.steps}>
-          {kicker}
-          <ol>
-            {p.steps!.map((s, i) => (
-              <li key={s.title} className={styles.rv} style={reveal(i + 1)}>
-                <span className={styles.num}>{i + 1}</span>
-                <b>{s.title}</b>
-                <small>{s.text}</small>
-              </li>
-            ))}
-          </ol>
-        </div>
-      );
-
-    case "features":
-      return (
-        <div className={cx(styles.features, styles.par)} style={{ "--depth": -0.06 } as CSSProperties}>
-          {kicker}
-          <ul>
-            {p.features!.map((f, i) => (
-              <li key={f} className={styles.rv} style={reveal(i + 1)}>
-                {f}
-              </li>
-            ))}
-          </ul>
-        </div>
-      );
-
-    case "media":
-      return (
-        <div className={styles.media}>
-          {kicker}
-          <div className={cx(styles.rv, styles.par)} style={{ ...reveal(1), "--depth": -0.12 } as CSSProperties}>
-            <BrowserFrame src={chapter.item.src} label={chapter.item.caption} near={near} />
-          </div>
-          <p className={styles.rv} style={reveal(2)}>
-            {chapter.item.caption}
-            <span>
-              {chapter.n} de {chapter.total}
-            </span>
-          </p>
-        </div>
-      );
-
-    case "role":
-      return (
-        <div className={styles.role}>
-          {kicker}
-          <div className={styles.cols}>
-            {p.role && (
-              <div className={styles.rv} style={reveal(1)}>
-                <h3>Meu papel</h3>
-                <p>{p.role}</p>
+        <div className={styles.story}>
+          {p.brand?.backdrop && <span className={cx(styles.watermark, styles.par)} style={{ "--depth": 0.35 } as CSSProperties} />}
+          <span className={cx(styles.halo, styles.par)} style={{ "--depth": 0.2 } as CSSProperties} />
+          <div className={styles.par} style={{ "--depth": -0.07 } as CSSProperties}>
+            {p.brand && (
+              <div className={cx(styles.storyMark, styles.rv)}>
+                <ProjectMark project={p} />
               </div>
             )}
-            {p.learnings?.length ? (
-              <div className={styles.rv} style={reveal(2)}>
-                <h3>O que aprendi</h3>
-                <ul>
-                  {p.learnings.map((l) => (
-                    <li key={l}>{l}</li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
+            {kicker}
+            {/* palavra por palavra: cada uma entra com um pequeno atraso */}
+            <p className={cx(styles.big, styles.words, styles.rv)}>
+              {p.problem!.split(" ").flatMap((w, i) => [
+                <span key={i} style={{ "--w": i } as CSSProperties}>
+                  {w}
+                </span>,
+                " ",
+              ])}
+            </p>
+          </div>
+        </div>
+      );
+
+    case "folders":
+      return (
+        <div className={styles.how}>
+          {kicker}
+          <p className={cx(styles.howHint, styles.rv)} style={reveal(1)}>
+            Abra uma pasta para ver como funciona.
+          </p>
+          <div className={styles.rv} style={reveal(2)}>
+            <Folders folders={p.folders!} open={openFolder} onToggle={onFolder} />
           </div>
         </div>
       );
 
     case "sheet": {
-      const code = codeOf(p);
+      const code = codeLink(p);
       return (
         <div className={styles.sheet}>
           {kicker}
-          <h2 className={cx(styles.sheetTitle, styles.rv)} style={reveal(1)}>
-            {p.name}
-          </h2>
-          <dl className={styles.stats}>
-            <div className={styles.rv} style={reveal(2)}>
-              <dt>Status</dt>
-              <dd>{p.status}</dd>
-              <span className={cx(styles.bar, p.status === "No ar" && styles.done)}>
-                <i />
-              </span>
+          <div className={cx(styles.sheetHead, styles.rv)} style={reveal(1)}>
+            <span className={styles.sheetMark}>
+              <ProjectMark project={p} />
+            </span>
+            <div>
+              <h2>{p.name}</h2>
+              <p>
+                {p.kind} · {p.year} · {p.status}
+              </p>
             </div>
-            <div className={styles.rv} style={reveal(3)}>
-              <dt>Tipo</dt>
-              <dd>{p.kind}</dd>
-            </div>
-            <div className={styles.rv} style={reveal(4)}>
-              <dt>Ano</dt>
-              <dd>{p.year}</dd>
-            </div>
-          </dl>
-          <div className={cx(styles.chips, styles.rv)} style={reveal(5)}>
+          </div>
+          {p.role && (
+            <p className={cx(styles.roleLine, styles.rv)} style={reveal(2)}>
+              {p.role}
+            </p>
+          )}
+          {p.learnings?.length ? (
+            <ul className={cx(styles.learn, styles.rv)} style={reveal(2)}>
+              {p.learnings.map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ul>
+          ) : null}
+          <div className={cx(styles.chips, styles.rv)} style={reveal(3)}>
             {p.tags.map((t) => (
               <span className="chip" key={t}>
                 {t}
               </span>
             ))}
           </div>
-          <div className={cx("btns", styles.rv)} style={reveal(6)}>
+          <div className={cx("btns", styles.rv)} style={reveal(4)}>
             {p.demo && (
               <a className="btn pri" href={p.demo} target="_blank" rel="noopener">
                 Ver ao vivo
@@ -682,7 +676,7 @@ function ChapterView({
   }
 }
 
-/** Janela de navegador com o GIF/print do sistema rodando (só carrega perto da câmera). */
+/** Janela de navegador com o GIF do sistema rodando (só carrega perto da câmera). */
 function BrowserFrame({ src, label, near }: { src: string; label: string; near: boolean }) {
   return (
     <figure className={styles.frame}>

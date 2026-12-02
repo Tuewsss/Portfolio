@@ -1,0 +1,227 @@
+/* Pastas de vidro do "Como funciona". Cor: a principal da marca (ou o destaque do projeto). */
+.shelf {
+  --c: var(--b-primary, var(--ac));
+  display: flex;
+  justify-content: center;
+  gap: clamp(20px, 3.4vw, 56px);
+  /* espaço acima para as folhas subirem */
+  padding-top: clamp(150px, 22vh, 230px);
+}
+
+.slot {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  transition:
+    opacity 0.5s var(--ease),
+    filter 0.5s var(--ease);
+}
+
+/* com uma pasta aberta, as outras recuam */
+.hasOpen .slot:not(.open) {
+  opacity: 0.4;
+  filter: blur(1.5px) saturate(0.7);
+}
+
+.folder {
+  position: relative;
+  width: clamp(190px, 15vw, 250px);
+  aspect-ratio: 25 / 18;
+  perspective: 900px;
+  transition: transform 0.6s var(--ease);
+}
+
+.folder:focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: 10px;
+  border-radius: 20px;
+}
+
+.open .folder {
+  transform: translateY(-6px);
+  z-index: 2;
+}
+
+/* fundo da pasta, com a aba */
+.back {
+  position: absolute;
+  inset: 12% 0 0;
+  border-radius: 0 18px 18px 18px;
+  background: color-mix(in srgb, var(--c) 88%, #fff);
+  box-shadow: 0 30px 60px color-mix(in srgb, var(--c) 28%, transparent);
+}
+
+.back::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  width: 44%;
+  height: 16%;
+  border-radius: 16px 22px 0 0;
+  background: inherit;
+}
+
+/* folhas: guardadas atrás do vidro; ao abrir, sobem em leque */
+.paper {
+  position: absolute;
+  left: 9%;
+  top: 4%;
+  width: 82%;
+  height: 72%;
+  padding: 14px 16px;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  text-align: left;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 6px 20px rgba(7, 24, 66, 0.12);
+  color: var(--b-ink, #0d1420);
+  rotate: calc(var(--off) * 5deg);
+  translate: calc(var(--off) * 8%) 0;
+  transition:
+    translate 0.7s var(--ease),
+    rotate 0.7s var(--ease),
+    scale 0.7s var(--ease);
+  transition-delay: calc(var(--k) * 0.05s);
+}
+
+.paper b {
+  font: 700 15px/1.2 var(--font-title);
+}
+
+.paper small {
+  font-size: 13px;
+  line-height: 1.4;
+  color: color-mix(in srgb, currentColor 72%, transparent);
+}
+
+.paper b,
+.paper small {
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.folder:hover .paper {
+  translate: calc(var(--off) * 10%) -10%;
+}
+
+.open .paper,
+.open .folder:hover .paper {
+  translate: calc(var(--off) * 108%) -112%;
+  rotate: calc(var(--off) * 3deg);
+  scale: 1.06;
+  z-index: 3;
+}
+
+.open .paper b,
+.open .paper small {
+  opacity: 1;
+  transition-delay: 0.3s;
+}
+
+/* frente de vidro: desfoca as folhas atrás */
+.front {
+  position: absolute;
+  inset: 34% 0 0;
+  z-index: 2;
+  padding: 0 18px 16px;
+  display: grid;
+  align-content: end;
+  gap: 2px;
+  text-align: left;
+  border-radius: 18px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--c) 42%, rgba(255, 255, 255, 0.35)),
+    color-mix(in srgb, var(--c) 62%, transparent)
+  );
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 10px 24px color-mix(in srgb, var(--c) 22%, transparent);
+  backdrop-filter: blur(12px) saturate(1.3);
+  -webkit-backdrop-filter: blur(12px) saturate(1.3);
+  color: #fff;
+  transform-origin: bottom;
+  transition: transform 0.7s var(--ease);
+}
+
+.open .front {
+  transform: rotateX(-24deg);
+}
+
+.front b {
+  font: 700 clamp(16px, 1.25vw, 20px) / 1.15 var(--font-title);
+  text-shadow: 0 1px 8px rgba(7, 24, 66, 0.25);
+}
+
+.front small {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+/* etiquetas embaixo da pasta aberta */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: clamp(190px, 15vw, 250px);
+  opacity: 0;
+  translate: 0 -8px;
+  transition:
+    opacity 0.4s,
+    translate 0.5s var(--ease);
+}
+
+.tags span {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 10%, rgba(255, 255, 255, 0.7));
+  border: 1px solid color-mix(in srgb, var(--c) 22%, transparent);
+}
+
+.open .tags {
+  opacity: 1;
+  translate: 0 0;
+  transition-delay: 0.35s;
+}
+
+@media (max-width: 760px) {
+  .shelf {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 16px;
+    padding-top: 40px;
+  }
+  .folder {
+    width: 100%;
+  }
+  /* no celular a pasta aberta ocupa a linha toda, no topo, e as folhas descem empilhadas abaixo dela */
+  .open {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+  .open .folder {
+    width: min(100%, 300px);
+  }
+  .open .paper,
+  .open .folder:hover .paper {
+    /* 138%: a folha (72% da pasta, a 4% do topo) começa logo abaixo da pasta */
+    translate: 0 calc(138% + var(--k) * 104%);
+    rotate: 0deg;
+    scale: 1;
+  }
+  .open .tags {
+    display: none;
+  }
+  .hasOpen {
+    padding-bottom: 300px;
+  }
+}

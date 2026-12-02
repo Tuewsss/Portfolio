@@ -1,4 +1,24 @@
+import type { CSSProperties } from "react";
+import type { Brand } from "@/data/projects";
+import { BRAND_FONTS } from "./brandFonts";
 import type { Palette, Tone } from "@/data/themes";
+
+/**
+ * Marca como variáveis CSS (--b-*): cores, fonte (--b-font) e desenho de fundo (--b-backdrop),
+ * para os estilos "com marca" do tile, cartões, palavra gigante e página do projeto.
+ */
+export function brandVars(b?: Brand): CSSProperties {
+  if (!b) return {};
+  return {
+    "--b-primary": b.primary,
+    "--b-ink": b.ink,
+    "--b-surface": b.surface,
+    "--b-g1": b.gradient[0],
+    "--b-g2": b.gradient[1],
+    ...(b.font && { "--b-font": BRAND_FONTS[b.font] }),
+    ...(b.backdrop && { "--b-backdrop": `url("${b.backdrop}")` }),
+  } as CSSProperties;
+}
 
 /** Fundo da página do projeto: claro ou escuro, sempre com as cores do projeto. */
 export function journeyBackground(p: Palette, tone: Tone = "dark") {
