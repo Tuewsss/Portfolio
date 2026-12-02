@@ -40,7 +40,7 @@ type ProjectJourneyProps = {
   projects: Project[];
   /** Índice do projeto em que a viagem começa. */
   start: number;
-  /** Posição do tile clicado: a abertura parte dele. */
+  /** Posição do tile clicado: a cor do projeto se espalha a partir dele. */
   from: DOMRect;
   controls?: Ref<JourneyControls>;
   /** Fechou; informa em qual projeto a pessoa parou. */
@@ -74,7 +74,7 @@ export function ProjectJourney({ projects, start, from, controls, onClose }: Pro
 
   // Tela mais próxima do centro (só muda quando cruza a metade: atualiza a interface fixa).
   const [index, setIndex] = useState(startAt);
-  // 0: no tile · 1: tela cheia · 2: logo · 3: página
+  // 0: no tile · 1: a cor toma a tela · 2: logos · 3: página
   const [phase, setPhase] = useState(0);
   const stageRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -113,17 +113,17 @@ export function ProjectJourney({ projects, start, from, controls, onClose }: Pro
     },
   }));
 
-  // Abertura: tile cresce → logo respira → página aparece.
+  // Abertura: ondas de cor saem do tile → logos (a minha e a do projeto) → página aparece.
   useEffect(() => {
     const go = (n: number) => setPhase((x) => Math.max(x, n));
     let raf = requestAnimationFrame(() => {
       raf = requestAnimationFrame(() => go(1));
     });
-    const a = window.setTimeout(() => go(2), wait(650));
+    const a = window.setTimeout(() => go(2), wait(850));
     const b = window.setTimeout(() => {
       go(3);
       stageRef.current?.focus({ preventScroll: true });
-    }, wait(1450));
+    }, wait(2700));
     return () => {
       cancelAnimationFrame(raf);
       window.clearTimeout(a);
@@ -286,10 +286,13 @@ export function ProjectJourney({ projects, start, from, controls, onClose }: Pro
         ? "A seguir"
         : "Fim";
 
-  const openBg: CSSProperties =
-    phase >= 1
-      ? { left: 0, top: 0, width: "100vw", height: "100vh", borderRadius: 0 }
-      : { left: from.left, top: from.top, width: from.width, height: from.height, borderRadius: 22, transition: "none" };
+  // Ondas da abertura, uma atrás da outra: duas cores do projeto e, por último, o fundo da página.
+  const waves = [
+    opening.brand?.gradient[0] ?? opening.palette[0],
+    opening.brand?.gradient[1] ?? opening.accent,
+    journeyBackground(opening.palette, opening.tone),
+  ];
+  const origin = { "--ox": `${from.left + from.width / 2}px`, "--oy": `${from.top + from.height / 2}px` } as CSSProperties;
 
   const setHold = (dir: -1 | 0 | 1) => {
     cam.current.hold = dir;
@@ -304,9 +307,25 @@ export function ProjectJourney({ projects, start, from, controls, onClose }: Pro
       aria-label={current.name}
       style={{ "--ac": current.accent, ...brandVars(current.brand) } as CSSProperties}
     >
-      <div className={styles.opening} style={{ ...openBg, background: journeyBackground(opening.palette, opening.tone) }} />
-      <div className={styles.splash}>
-        <Logo />
+      <div className={cx(styles.opening, phase >= 1 && styles.spread)} style={origin} aria-hidden="true">
+        {waves.map((background, n) => (
+          <div key={n} className={styles.wave} style={{ background, "--n": n } as CSSProperties} />
+        ))}
+      </div>
+      <div
+        className={cx(styles.splash, opening.tone === "light" && styles.splashLight)}
+        style={brandVars(opening.brand)}
+      >
+        <div className={styles.duo}>
+          <Logo />
+          {/* projeto com marca: a minha logo e o símbolo da marca lado a lado, como uma parceria */}
+          {opening.brand && (
+            <>
+              <i aria-hidden="true">×</i>
+              <Image src={opening.brand.mark} alt={opening.name} width={200} height={200} unoptimized priority />
+            </>
+          )}
+        </div>
       </div>
 
       <div

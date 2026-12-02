@@ -5,20 +5,25 @@
   overflow: hidden;
 }
 
-/* ===== abertura: tile → tela cheia → logo → página ===== */
+/* ===== abertura: ondas de cor → logos → página ===== */
+/* As ondas saem do tile clicado e ficam opacas embaixo da página: se sumissem junto com a entrada dela,
+   o menu principal apareceria por um instante (a "piscada"). */
 .opening {
   position: fixed;
-  transition:
-    left 0.7s var(--ease),
-    top 0.7s var(--ease),
-    width 0.7s var(--ease),
-    height 0.7s var(--ease),
-    border-radius 0.7s var(--ease),
-    opacity 0.9s;
+  inset: 0;
 }
 
-.ready .opening {
-  opacity: 0;
+.wave {
+  position: absolute;
+  inset: 0;
+  clip-path: circle(0 at var(--ox) var(--oy));
+  transition: clip-path 0.95s cubic-bezier(0.65, 0, 0.25, 1);
+  transition-delay: calc(var(--n) * 140ms);
+}
+
+/* 150% cobre a tela inteira mesmo saindo de um canto */
+.spread .wave {
+  clip-path: circle(150% at var(--ox) var(--oy));
 }
 
 .splash {
@@ -33,8 +38,8 @@
 }
 
 .splash svg {
-  width: 84px;
-  height: 84px;
+  width: clamp(52px, 5.6vw, 72px);
+  height: clamp(52px, 5.6vw, 72px);
   color: #fff;
   filter: drop-shadow(0 0 30px rgba(255, 255, 255, 0.5));
 }
@@ -43,8 +48,41 @@
   opacity: 1;
 }
 
-.logo .splash svg {
+.logo .duo {
   animation: breathe 1s var(--ease);
+}
+
+/* abertura em parceria: minha logo × logo do projeto */
+.duo {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.5vw, 32px);
+  padding: 0 20px;
+}
+
+.duo svg {
+  flex: none;
+}
+
+.duo i {
+  font: 300 clamp(22px, 2.2vw, 30px) / 1 var(--font-title);
+  font-style: normal;
+  opacity: 0.5;
+}
+
+.duo img {
+  width: clamp(68px, 8vw, 100px);
+  height: auto;
+}
+
+/* sobre fundo claro: o × na cor dos títulos da marca; minha logo continua branca, destacada por uma sombra azul */
+.splashLight {
+  color: var(--b-ink, #071842);
+}
+
+.splash.splashLight svg {
+  filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--b-ink, #071842) 45%, transparent))
+    drop-shadow(0 10px 28px color-mix(in srgb, var(--b-primary, #237ec4) 75%, transparent));
 }
 
 .ready .splash {
