@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Theme } from "@/data/themes";
 import { cx } from "@/lib/cx";
 import { isReduced } from "@/lib/motion";
-import { sceneBackground } from "@/lib/theme";
+import { brandVars, sceneBackground } from "@/lib/theme";
 import { SceneEffect } from "./journey/SceneEffect";
 import styles from "./Backdrop.module.css";
 
@@ -31,6 +31,12 @@ export function Backdrop({ theme, dim }: BackdropProps) {
   useEffect(() => {
     document.documentElement.style.setProperty("--ac", theme.accent);
   }, [theme.accent]);
+
+  // Fundo claro: avisa o resto da tela para trocar o texto branco por escuro (classe scene-light).
+  const light = !!theme.solid && !dim;
+  useEffect(() => {
+    document.documentElement.classList.toggle("scene-light", light);
+  }, [light]);
 
   const ref = useRef<HTMLDivElement>(null);
 
@@ -73,9 +79,16 @@ export function Backdrop({ theme, dim }: BackdropProps) {
   return (
     <div ref={ref} className={cx(styles.backdrop, dim && styles.dim)} aria-hidden="true">
       {layers.map((t) => (
-        <div key={t.id} className={styles.layer} style={{ background: sceneBackground(t.palette) }}>
+        <div key={t.id} className={styles.layer} style={{ background: t.solid ?? sceneBackground(t.palette) }}>
+          {/* No fundo liso, o nome faz parte do fundo: é ele que se mexe com o mouse. */}
+          {t.solid && t.name && (
+            <div className={styles.hero} style={brandVars(t.brand)}>
+              <strong>{t.name.split(" ")[0]}</strong>
+              <span>{t.name.split(" ").slice(1).join(" ")}</span>
+            </div>
+          )}
           {t.media && <Image className={styles.media} src={t.media} alt="" fill unoptimized priority />}
-          {!t.media && t.effect && t.effect !== "none" && (
+          {!t.media && !t.solid && t.effect && t.effect !== "none" && (
             <div className={styles.sky}>
               <SceneEffect effect={t.effect} seed={t.id} span={2} />
             </div>

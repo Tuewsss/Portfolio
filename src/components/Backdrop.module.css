@@ -31,3 +31,45 @@
 .media {
   object-fit: cover;
 }
+
+/* ===== fundo liso: nome da empresa no meio ===== */
+.hero {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--b-font, var(--font-title));
+  white-space: nowrap;
+  pointer-events: none;
+  animation: appear 1s var(--ease) both;
+}
+
+.hero strong {
+  font-size: clamp(52px, min(11vw, 17vh), 200px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  background: linear-gradient(90deg, var(--b-g1, currentColor), var(--b-g2, currentColor));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero span {
+  font-size: clamp(14px, min(2.2vw, 3.4vh), 34px);
+  font-weight: 600;
+  letter-spacing: 0.42em;
+  margin-right: -0.42em; /* compensa o espaço depois da última letra */
+  text-transform: uppercase;
+  color: var(--b-ink, currentColor);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    filter: blur(12px);
+  }
+}

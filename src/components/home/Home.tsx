@@ -52,7 +52,7 @@ export function Home(props: HomeProps) {
     <main className={cx(styles.home, hidden && styles.hidden)} aria-label="Portfólio">
       <TopBar {...props} />
 
-      {view === "projetos" && (
+      {view === "projetos" && !project.solid && (
         <div
           className={cx(styles.big, project.brand && styles.branded)}
           aria-hidden="true"

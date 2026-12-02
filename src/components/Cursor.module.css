@@ -24,6 +24,11 @@
   border-color: rgba(255, 255, 255, 0.3);
 }
 
+/* tela clara: o anel inverte a cor do que está embaixo, para não sumir no branco */
+:global(.scene-light) .cursor {
+  mix-blend-mode: difference;
+}
+
 @media (pointer: fine) {
   .cursor {
     opacity: 1;

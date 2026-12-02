@@ -306,6 +306,25 @@
   color: color-mix(in srgb, var(--b-ink) 68%, transparent);
 }
 
+/* ===== tela clara (fundo liso) ===== */
+:global(.scene-light) .tile:focus-visible,
+:global(.scene-light) .sel .tile {
+  box-shadow:
+    0 0 0 2px var(--b-primary, var(--ink)),
+    0 0 0 8px color-mix(in srgb, var(--b-primary, var(--ink)) 14%, transparent),
+    0 16px 40px color-mix(in srgb, var(--ac) 35%, transparent);
+}
+
+:global(.scene-light) .slot:not(.sel) .tile {
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 10px 24px rgba(7, 24, 66, 0.12);
+}
+
+:global(.scene-light) .branded .gc {
+  box-shadow: 0 14px 34px rgba(7, 24, 66, 0.12);
+}
+
 @media (max-width: 1100px) {
   .gc:nth-child(3) {
     display: none;

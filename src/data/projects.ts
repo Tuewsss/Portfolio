@@ -53,6 +53,8 @@ export type Project = {
   tone?: Tone;
   /** Página do projeto: efeito que lembra o projeto (nuvens, estrelas...). */
   effect?: Effect;
+  /** Fundo liso na home (no lugar do céu), com o nome da empresa no meio. */
+  solid?: string;
   /** GIF do sistema rodando, dentro de /public (ex.: "/media/atende.gif"). */
   media?: string;
   /** Link do repositório. Se faltar, usa o GitHub do perfil; `null` = repositório privado (sem botão). */
@@ -98,6 +100,7 @@ export const PROJECTS: Project[] = [
     palette: ["#1b5fa0", "#4fa3df", "#e3f1fc", "#1d5f9e", "#0b2a55"],
     tone: "light",
     effect: "clouds",
+    solid: "#ffffff",
     repo: null,
     desc: "Site institucional de uma consultoria de Cloud e DevOps, com o azul da marca, nuvens e uma descida suave até o contato.",
     tags: ["Next.js", "React", "TypeScript", "CSS", "Motion", "Lenis", "Português e inglês"],

@@ -264,6 +264,25 @@ a {
   clip: rect(0 0 0 0);
 }
 
+/* tela clara (projeto com fundo liso): sem a sombra escura do console */
+.scene-light .shade {
+  opacity: 0;
+}
+
+.scene-light main .btn.pri {
+  background: var(--ink);
+  color: #fff;
+}
+
+.scene-light main .pill {
+  background: transparent;
+}
+
+.scene-light .zen-hint {
+  color: #071842;
+  text-shadow: none;
+}
+
 /* "Movimento reduzido" ligado na central de controle */
 body.calm *,
 body.calm *::before,

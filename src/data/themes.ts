@@ -1,3 +1,5 @@
+import type { Brand } from "./projects";
+
 /** 5 cores: céu (topo, meio, horizonte) e chão (perto, longe). */
 export type Palette = [string, string, string, string, string];
 
@@ -14,6 +16,11 @@ export type Theme = {
   palette: Palette;
   media?: string;
   effect?: Effect;
+  /** Fundo liso: substitui o céu em degradê e o efeito. */
+  solid?: string;
+  /** Nome mostrado no meio do fundo liso, com as cores e a fonte da marca. */
+  name?: string;
+  brand?: Brand;
 };
 
 /** Cenas das telas que não são projeto. */

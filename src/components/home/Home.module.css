@@ -181,6 +181,43 @@
   }
 }
 
+/* ===== tela clara (fundo liso): textos e controles escuros ===== */
+:global(.scene-light) .home {
+  --ink: #071842;
+  --dim: rgba(7, 24, 66, 0.72);
+  --faint: rgba(7, 24, 66, 0.46);
+  --line: rgba(7, 24, 66, 0.16);
+  color: var(--ink);
+}
+
+:global(.scene-light) .tab:focus-visible {
+  color: var(--ink);
+  text-shadow: none;
+}
+
+:global(.scene-light) .ind {
+  background: var(--ink);
+  box-shadow: none;
+}
+
+:global(.scene-light) .ib:hover {
+  background: rgba(7, 24, 66, 0.07);
+  color: var(--ink);
+}
+
+:global(.scene-light) .me {
+  color: #fff;
+}
+
+:global(.scene-light) .me:hover {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+:global(.scene-light) .k i,
+:global(.scene-light) .psb {
+  color: var(--ink);
+}
+
 /* ===== áreas das abas ===== */
 .view {
   position: absolute;
