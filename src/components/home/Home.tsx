@@ -117,9 +117,10 @@ function TopBar({ view, onView, user, trophies, soundOn, onSound, onControlCente
   const navRef = useRef<HTMLElement>(null);
   const indRef = useRef<HTMLSpanElement>(null);
   const minute = useMinute();
-  const clock = minute
-    ? new Date(minute * 60000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
-    : "";
+  const now = minute ? new Date(minute * 60000) : null;
+  const clock = now ? now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
+  // AM de manhã; PM à tarde e à noite.
+  const period = now ? (now.getHours() < 12 ? "AM" : "PM") : "";
 
   // A linha embaixo da aba ativa desliza até ela.
   useEffect(() => {
@@ -166,7 +167,10 @@ function TopBar({ view, onView, user, trophies, soundOn, onSound, onControlCente
         <button className={styles.me} onClick={onControlCenter} aria-label="Central de controle" data-cc-toggle>
           {user === "lenda" ? "★" : user[0].toUpperCase()}
         </button>
-        <div className={styles.clock}>{clock}</div>
+        <div className={styles.clock}>
+          {clock}
+          {period && <small>{period}</small>}
+        </div>
       </div>
     </header>
   );

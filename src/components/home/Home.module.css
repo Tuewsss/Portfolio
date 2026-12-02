@@ -135,6 +135,14 @@
   font: 300 24px/1 var(--font-title);
   min-width: 62px;
   text-align: right;
+  white-space: nowrap;
+}
+
+.clock small {
+  margin-left: 5px;
+  font-size: 0.6em;
+  font-weight: 400;
+  opacity: 0.75;
 }
 
 /* ===== nome gigante no rodapé ===== */
