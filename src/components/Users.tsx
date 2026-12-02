@@ -104,10 +104,15 @@ export function Users({
     drag.current = null;
   };
 
-  const shake = (el: HTMLElement) => {
-    el.classList.remove(styles.shake);
-    el.getBoundingClientRect(); // força o navegador a reiniciar a animação
-    el.classList.add(styles.shake);
+  // O balanço fica na lista de classes controlada pelo React: se fosse só no DOM, qualquer
+  // re-render apagaria a classe e a animação de entrada (fadeup) recomeçaria, sumindo o perfil.
+  const [shook, setShook] = useState<number | null>(null);
+  const shake = (el: HTMLElement, i: number) => {
+    if (shook === i) {
+      el.classList.remove(styles.shake);
+      el.getBoundingClientRect(); // força o navegador a reiniciar a animação
+      el.classList.add(styles.shake);
+    } else setShook(i);
   };
 
   const choose = (el: HTMLElement, u: UserId, i: number) => {
@@ -115,12 +120,12 @@ export function Users({
     const locked = u === "lenda" && !legendUnlocked;
     if (locked) {
       onChoose(u);
-      shake(el);
+      shake(el, i);
       return;
     }
     // Efeito de apertar o botão; a escolha vale logo depois.
     setPressed(i);
-    window.setTimeout(() => onChoose(u), 340);
+    window.setTimeout(() => onChoose(u), 450);
   };
 
   return (
@@ -156,6 +161,7 @@ export function Users({
                     locked && styles.lock,
                     act === i && styles.on,
                     pressed === i && styles.press,
+                  shook === i && styles.shake,
                   )}
                   style={{ "--i": i } as CSSProperties}
                   onFocus={() => {

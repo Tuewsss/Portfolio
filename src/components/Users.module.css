@@ -124,11 +124,11 @@
 
 /* Apertar o botão: afunda e solta um clarão */
 .press .av {
-  animation: squish 0.34s var(--ease);
+  animation: squish 0.45s cubic-bezier(0.45, 0, 0.25, 1);
 }
 
 .press .pad {
-  animation: tap 0.34s var(--ease) forwards;
+  animation: tap 0.45s cubic-bezier(0.45, 0, 0.25, 1) forwards;
 }
 
 .nm {
