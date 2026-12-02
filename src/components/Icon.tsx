@@ -1,9 +1,16 @@
 import type { ReactNode } from "react";
 import { MONO } from "./brandPaths";
 
-export type IconName = "chat" | "d20" | "logo" | "book" | "peak" | "cup" | "on" | "off";
+export type IconName = "chat" | "d20" | "logo" | "book" | "peak" | "cup" | "on" | "off" | "pad";
 
 const PATHS: Record<IconName, ReactNode> = {
+  pad: (
+    <>
+      <path d="M7.2 7h9.6a4.2 4.2 0 014.1 3.3l1 5a2.6 2.6 0 01-4.4 2.3L15.4 16H8.6l-2.1 1.6a2.6 2.6 0 01-4.4-2.3l1-5A4.2 4.2 0 017.2 7z" />
+      <path d="M8 9.6v3M6.5 11.1h3" />
+      <path d="M15.8 10.4h.01M17.8 12.2h.01" strokeWidth={2.4} />
+    </>
+  ),
   chat: (
     <>
       <path d="M4 5.5h16v10.5H10l-4.5 3.5V16H4z" />

@@ -461,7 +461,7 @@ export function Console() {
       )}
 
       {screen === "users" && (
-        <Users legendUnlocked={save.tro.includes("konami")} whisper={userWhisper} onChoose={chooseUser} />
+        <Users legendUnlocked={save.tro.includes("konami")} whisper={userWhisper} onChoose={chooseUser} onClearWhisper={() => setUserWhisper("")} />
       )}
 
       {screen === "home" && (

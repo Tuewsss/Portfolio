@@ -19,19 +19,34 @@
   margin: 0 0 48px;
 }
 
+.stage {
+  position: relative;
+  width: min(100vw - 48px, 720px);
+  margin: 0 auto;
+  user-select: none;
+  touch-action: pan-y;
+}
+
 .list {
+  cursor: grab;
+  --w: 160px;
+  --gap: clamp(18px, 4vw, 56px);
   display: flex;
-  gap: clamp(18px, 4vw, 56px);
+  gap: var(--gap);
   justify-content: center;
-  flex-wrap: wrap;
+  /* Desliza a fila para o perfil ativo ficar no centro. */
+  transform: translateX(calc((1 - var(--act, 1)) * (var(--w) + var(--gap))));
+  transition: transform 0.6s var(--ease);
 }
 
 .user {
+  position: relative;
   display: grid;
   justify-items: center;
   align-content: start;
   gap: 12px;
-  width: 160px;
+  width: var(--w);
+  padding-top: 34px;
   opacity: 0;
   animation: fadeup 0.9s var(--ease) forwards;
   animation-delay: calc(0.35s + var(--i) * 0.13s);
@@ -41,7 +56,30 @@
   outline: 0;
 }
 
+.pad {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  color: #fff;
+  opacity: 0;
+  transform: translateY(8px) scale(0.7);
+  filter: drop-shadow(0 0 8px var(--a1, rgba(255, 255, 255, 0.5)));
+  transition:
+    opacity 0.4s var(--ease),
+    transform 0.45s var(--ease);
+}
+
+.on .pad {
+  opacity: 1;
+  transform: none;
+  animation: bob 2.4s ease-in-out 0.5s infinite;
+}
+
 .av {
+  position: relative;
   width: 112px;
   height: 112px;
   border-radius: 50%;
@@ -49,17 +87,48 @@
   place-items: center;
   font: 400 38px var(--font-title);
   background: linear-gradient(150deg, var(--a1), var(--a2));
+  /* Borda fina com um leve brilho */
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 0 14px -2px color-mix(in srgb, var(--a1, #fff) 55%, transparent);
   transition:
     transform 0.45s var(--ease),
-    box-shadow 0.45s;
+    box-shadow 0.45s,
+    border-color 0.45s,
+    opacity 0.45s;
 }
 
-.user:hover .av,
-.user:focus-visible .av {
-  transform: scale(1.08);
+.nm,
+.ds {
+  transition: opacity 0.45s;
+}
+
+.user:not(.on) .av {
+  transform: scale(0.88);
+  opacity: 0.55;
+}
+
+.user:not(.on) .nm,
+.user:not(.on) .ds {
+  opacity: 0.45;
+}
+
+.on .av {
+  transform: scale(1.12);
+  border-color: rgba(255, 255, 255, 0.85);
   box-shadow:
-    0 0 0 3px #fff,
-    0 0 46px var(--a1, rgba(255, 255, 255, 0.3));
+    0 0 24px 2px color-mix(in srgb, var(--a1, #fff) 60%, transparent),
+    0 0 64px color-mix(in srgb, var(--a1, #fff) 38%, transparent);
+}
+
+/* Apertar o botão: afunda e solta um clarão */
+.press .av {
+  animation: squish 0.34s var(--ease);
+}
+
+.press .pad {
+  animation: tap 0.34s var(--ease) forwards;
 }
 
 .nm {
@@ -111,3 +180,37 @@
     transform: translateX(7px);
   }
 }
+
+@keyframes bob {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes squish {
+  0% {
+    transform: scale(1.12);
+  }
+  45% {
+    transform: scale(0.9);
+  }
+  100% {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes tap {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(5px) scale(0.85);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
