@@ -81,33 +81,42 @@
     width 0.5s var(--ease);
 }
 
+/* um único espaçamento entre todos: os botões têm a largura exata do desenho */
 .status {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 28px;
   flex: none;
 }
 
 .ib {
+  position: relative;
   height: 44px;
-  min-width: 44px;
-  padding: 0 10px;
-  border-radius: 999px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   color: var(--dim);
-  transition:
-    background 0.25s,
-    color 0.25s;
+  transition: color 0.25s;
   font-size: 14px;
   font-weight: 700;
 }
 
+/* área de clique e destaque maiores que o desenho, sem ocupar espaço na fileira */
+.ib::before {
+  content: "";
+  position: absolute;
+  inset: 0 -12px;
+  border-radius: 999px;
+  transition: background 0.25s;
+}
+
 .ib:hover {
-  background: rgba(255, 255, 255, 0.08);
   color: #fff;
+}
+
+.ib:hover::before {
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .ib svg {
@@ -123,7 +132,6 @@
   display: grid;
   place-items: center;
   font: 500 15px var(--font-title);
-  margin: 0 10px 0 6px;
   transition: box-shadow 0.3s;
 }
 
@@ -133,8 +141,6 @@
 
 .clock {
   font: 300 24px/1 var(--font-title);
-  min-width: 62px;
-  text-align: right;
   white-space: nowrap;
 }
 
@@ -201,8 +207,11 @@
 }
 
 :global(.scene-light) .ib:hover {
-  background: rgba(7, 24, 66, 0.07);
   color: var(--ink);
+}
+
+:global(.scene-light) .ib:hover::before {
+  background: rgba(7, 24, 66, 0.07);
 }
 
 :global(.scene-light) .me {
@@ -318,10 +327,9 @@
   }
   .clock {
     font-size: 19px;
-    min-width: 48px;
   }
-  .me {
-    margin: 0 4px;
+  .status {
+    gap: 10px;
   }
   .big {
     bottom: auto;
