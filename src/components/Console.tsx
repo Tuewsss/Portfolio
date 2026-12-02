@@ -12,7 +12,7 @@ import { Backdrop } from "./Backdrop";
 import { Boot } from "./Boot";
 import { ControlCenter, type ControlAction } from "./ControlCenter";
 import { Cursor } from "./Cursor";
-import { Home, VIEWS, type InputMode, type View } from "./home/Home";
+import { Home, VIEWS, type View } from "./home/Home";
 import { ProjectJourney, type JourneyControls } from "./journey/ProjectJourney";
 import { Meteors } from "./Meteors";
 import { Toasts } from "./Toasts";
@@ -85,7 +85,6 @@ export function Console() {
   const [sel, setSel] = useState(0);
   const [overlay, setOverlay] = useState<"launch" | "cc" | null>(null);
   const [launch, setLaunch] = useState<{ project: Project; from: DOMRect } | null>(null);
-  const [hint, setHint] = useState<InputMode>("kbd");
   const [calm, setCalm] = useState(false);
   const [zenSince, setZenSince] = useState(0);
   const [nudge, setNudge] = useState(0);
@@ -114,7 +113,6 @@ export function Console() {
 
   function setInput(src: "kbd" | "pad" | "mouse") {
     lastInput.current = src;
-    if (src !== "mouse") setHint(src);
   }
 
   function countNav() {
@@ -478,7 +476,6 @@ export function Console() {
           edgeWhisper={edgeWhisper}
           newSlot={newSlot}
           user={user}
-          hint={hint}
           trophies={save.tro.length}
           soundOn={soundOn}
           onSound={() => setSound(!soundOn)}

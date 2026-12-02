@@ -23,19 +23,12 @@ const VIEW_NAMES: Record<View, string> = {
   contato: "Contato",
 };
 
-export type InputMode = "kbd" | "pad";
-const HINTS: Record<InputMode, [string, string][]> = {
-  kbd: [["Enter", "Abrir"], ["Esc", "Voltar"], ["← →", "Navegar"], ["Q E", "Abas"], ["C", "Central"]],
-  pad: [["✕", "Abrir"], ["○", "Voltar"], ["◀ ▶", "Navegar"], ["L1 R1", "Abas"], ["PS", "Central"]],
-};
-const GREETING: Record<UserId, string> = { visitante: "visitante", recrutador: "recrutador(a)", lenda: "lenda" };
 
 type HomeProps = Omit<ProjectsViewProps, "project"> & {
   view: View;
   onView: (v: View) => void;
   projects: Project[];
   user: UserId;
-  hint: InputMode;
   trophies: number;
   soundOn: boolean;
   onSound: () => void;
@@ -45,7 +38,7 @@ type HomeProps = Omit<ProjectsViewProps, "project"> & {
 };
 
 export function Home(props: HomeProps) {
-  const { view, projects, sel, user, hint, hidden } = props;
+  const { view, projects, sel, hidden } = props;
   const project = projects[sel] ?? projects[0];
 
   return (
@@ -80,21 +73,10 @@ export function Home(props: HomeProps) {
         <ContactView />
       </Section>
 
-      <footer className={styles.hints}>
-        <div className={styles.keys}>
-          {HINTS[hint].map(([key, label]) => (
-            <span className={styles.k} key={label}>
-              <i className={cx(hint === "pad" && styles.round)}>{key}</i>
-              {label}
-            </span>
-          ))}
-        </div>
+      <footer className={styles.foot}>
         <button className={styles.psb} onClick={props.onControlCenter} aria-label="Central de controle" data-cc-toggle>
           <Logo />
         </button>
-        <div className={cx(styles.keys, styles.right)}>
-          <span className={styles.k}>Olá, {GREETING[user]}</span>
-        </div>
       </footer>
     </main>
   );
