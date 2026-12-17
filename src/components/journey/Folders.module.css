@@ -76,7 +76,8 @@
   gap: 6px;
   text-align: left;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.97);
+  /* a folha é o "papel" da marca: o texto (ink) sempre combina com ela, em marca clara ou escura */
+  background: color-mix(in srgb, var(--b-surface, #fff) 97%, transparent);
   box-shadow: 0 6px 20px rgba(7, 24, 66, 0.12);
   color: var(--b-ink, #0d1420);
   rotate: calc(var(--off) * 5deg);
