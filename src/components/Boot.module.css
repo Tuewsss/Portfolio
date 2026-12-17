@@ -3,67 +3,273 @@
   inset: 0;
   display: grid;
   place-items: center;
-  /* Fundo preto, com uma luz bem suave atrás da logo. */
-  background: radial-gradient(ellipse 45% 45% at 50% 50%, #17181d 0%, #0b0b0f 55%, #07070a 100%);
+  /* Fundo preto, com uma luz azul bem suave atrás da logo. */
+  background: radial-gradient(ellipse 45% 45% at 50% 42%, #0d1328 0%, #08090f 55%, #050508 100%);
   z-index: 30;
-  /* 1 segundo no total: aparece, segura e some. */
-  animation: scene 1s linear both;
+  overflow: hidden;
+  /* segurar o dedo (easter egg) não seleciona texto nem abre o menu do sistema */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+
+.stack {
+  display: grid;
+  justify-items: center;
+  gap: clamp(22px, 4vh, 40px);
+  transition:
+    opacity 0.38s ease,
+    filter 0.38s ease,
+    transform 0.38s ease;
+}
+
+/* saída: tudo some com desfoque */
+.out .stack {
+  opacity: 0;
+  filter: blur(10px);
+  transform: scale(0.985);
+}
+
+/* área do cubo: mesma proporção do desenho (620 × 678) */
+.mark {
+  position: relative;
+  width: clamp(190px, min(38vmin, 58vw), 380px);
+  aspect-ratio: 620 / 678;
+}
+
+/* cursor de terminal piscando no centro, antes de tudo */
+.cursor {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 20px;
+  margin: -10px 0 0 -5px;
+  background: #2f6bff;
+  box-shadow: 0 0 12px rgb(47 107 255 / 0.8);
+  animation: blink 0.8s steps(1) infinite;
+}
+
+/* o canvas dos caracteres sobra 15% em cada lado (para os empurrões não serem cortados) */
+.ascii {
+  position: absolute;
+  inset: -15%;
+  width: 130%;
+  height: 130%;
+  transition: opacity 0.45s ease;
+}
+
+/* quando o cubo nítido chega, os caracteres ficam por trás, bem apagados */
+.faded {
+  opacity: 0.14;
 }
 
 .logo {
-  width: clamp(150px, 22vmin, 260px);
-  height: auto;
-  color: #f4f4f7;
-  filter: drop-shadow(0 0 18px rgba(255, 255, 255, 0.4));
-  animation: pop 0.7s var(--ease) both;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: #f4f6ff;
+  animation: pulse 0.9s var(--ease) both;
 }
 
-/* As faces entram em sequência: topo, esquerda, direita. */
-.logo path {
-  animation: face 0.45s var(--ease) both;
+/* ===== terminal ===== */
+.term {
+  /* espaço reservado para 5 linhas + o convite: o cubo não pula quando elas entram */
+  min-height: calc(7.4 * 1.7em);
+  min-width: min(34ch, 86vw);
+  font: 13px/1.7 ui-monospace, "Cascadia Mono", Consolas, "SF Mono", monospace;
+  color: #7f8aa6;
 }
 
-.logo path[data-part="top"] {
-  animation-delay: 0.05s;
+.term ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.logo path[data-part="left"] {
-  animation-delay: 0.15s;
+/* convite: "pressione [Enter] para entrar" com um cursor piscando */
+.prompt {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin-top: 1.1em;
+  padding: 0;
+  font: inherit;
+  color: #c9d4ff;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  white-space: pre;
+  animation: appear 0.4s ease both;
 }
 
-.logo path[data-part="right"] {
-  animation-delay: 0.25s;
+.prompt kbd {
+  margin: 0 0.15em;
+  padding: 0.05em 0.6em;
+  font: inherit;
+  font-weight: 700;
+  color: #fff;
+  border: 1px solid rgb(91 140 255 / 0.7);
+  border-radius: 5px;
+  background: rgb(47 107 255 / 0.18);
+  box-shadow: 0 0 14px rgb(47 107 255 / 0.35);
+  animation: breathe 1.6s ease-in-out infinite;
 }
 
-@keyframes scene {
+/* [ loading ] amarelo esperando o jogador; vira barra ao segurar e [ ok ] azul ao entrar */
+.wait {
+  margin-right: 1ch;
+  color: #ffd23f;
+  text-shadow: 0 0 10px rgb(255 210 63 / 0.45);
+  animation: waiting 1.4s ease-in-out infinite;
+}
+
+.holding {
+  animation: none;
+  text-shadow: 0 0 14px rgb(255 210 63 / 0.8);
+}
+
+.wait.done {
+  animation: none;
+  color: #5b8cff;
+  text-shadow: 0 0 10px rgb(91 140 255 / 0.6);
+}
+
+.caret {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.1em;
+  margin-left: 0.5ch;
+  background: #2f6bff;
+  animation: blink 0.8s steps(1) infinite;
+}
+
+/* apertou: a tecla "afunda" e o convite apaga */
+.pressed {
+  opacity: 0.5;
+  transition: opacity 0.3s ease;
+}
+
+.pressed kbd {
+  animation: none;
+  transform: translateY(1px);
+  background: #2f6bff;
+}
+
+.prompt:focus-visible {
+  outline: 2px solid #5b8cff;
+  outline-offset: 6px;
+  border-radius: 6px;
+}
+
+.line {
+  display: flex;
+  gap: 1ch;
+  white-space: nowrap;
+  animation: appear 1ms var(--d) both;
+}
+
+/* digitação: o texto é revelado da esquerda para a direita, uma letra por passo */
+.text {
+  display: inline-block;
+  flex-shrink: 0;
+  clip-path: inset(0 100% 0 0);
+  animation: type var(--t) steps(var(--n), end) var(--d) forwards;
+}
+
+.text b {
+  font-weight: 700;
+  color: #e9eeff;
+}
+
+/* [ ok ] fica apagado enquanto a linha é digitada e acende em azul ao terminar */
+.tag {
+  color: #2a3247;
+  animation: ok 0.25s ease calc(var(--d) + var(--t)) forwards;
+}
+
+/* carga terminou: garante o texto inteiro (o Chrome às vezes não aplica o último passo da
+   animação da última linha e deixava a última letra cortada) */
+.typed .text {
+  animation: none;
+  clip-path: none;
+}
+
+/* adiantado (ou movimento reduzido): linhas já prontas, sem digitação */
+.instant .line,
+.instant .text,
+.instant .tag {
+  animation: none;
+}
+
+.instant .text {
+  clip-path: none;
+}
+
+.instant .tag {
+  color: #5b8cff;
+}
+
+@keyframes waiting {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    box-shadow: 0 0 22px rgb(47 107 255 / 0.65);
+    border-color: rgb(140 175 255 / 0.95);
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes pulse {
   0% {
     opacity: 0;
+    filter: drop-shadow(0 0 0 rgb(47 107 255 / 0));
   }
-  25% {
+  40% {
     opacity: 1;
-  }
-  75% {
-    opacity: 1;
+    filter: drop-shadow(0 0 28px rgb(47 107 255 / 0.95));
   }
   100% {
-    opacity: 0;
+    opacity: 1;
+    filter: drop-shadow(0 0 16px rgb(255 255 255 / 0.3));
   }
 }
 
-@keyframes pop {
-  from {
-    transform: scale(0.92);
-  }
-  to {
-    transform: scale(1);
-  }
-}
-
-@keyframes face {
+@keyframes appear {
   from {
     opacity: 0;
   }
   to {
     opacity: 1;
+  }
+}
+
+@keyframes type {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes ok {
+  to {
+    color: #5b8cff;
+    text-shadow: 0 0 10px rgb(91 140 255 / 0.6);
+  }
+}
+
+@media (max-width: 600px) {
+  .term {
+    font-size: 12px;
   }
 }

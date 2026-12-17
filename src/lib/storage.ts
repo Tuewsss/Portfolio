@@ -11,6 +11,8 @@ export type SaveData = {
   seen?: boolean;
   /** Já encontrou o projeto secreto. */
   secret?: boolean;
+  /** Easter eggs encontrados (ex.: "hold" = segurou o Enter no boot). */
+  eggs?: string[];
 };
 
 const KEY = "mm-port";

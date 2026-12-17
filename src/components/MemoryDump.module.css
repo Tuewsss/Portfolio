@@ -1,0 +1,109 @@
+.dump {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  display: grid;
+  justify-items: center;
+  font: 12px/1.5 ui-monospace, "Cascadia Mono", Consolas, "SF Mono", monospace;
+  color: #46526f;
+  white-space: pre;
+}
+
+.dump ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* o código sobe rápido pela tela inteira */
+.noise {
+  width: min(46ch, 92vw);
+  animation: scroll 3.2s linear both;
+}
+
+.noise li:nth-child(3n) {
+  color: #2f4a8c;
+}
+
+.page {
+  align-self: center;
+  width: min(46ch, 92vw);
+}
+
+.header {
+  margin: 0 0 1em;
+  color: #c9d4ff;
+  font-weight: 700;
+}
+
+.page li {
+  overflow: hidden;
+  animation: flash 0.25s ease both;
+}
+
+.footer {
+  margin-top: 1.2em;
+  display: grid;
+  gap: 0.35em;
+  animation: flash 0.4s ease both;
+}
+
+.footer p {
+  margin: 0;
+  color: #c9d4ff;
+}
+
+.footer a {
+  color: #7fa4ff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.footer a:hover,
+.footer a:focus-visible {
+  color: #ffd23f;
+}
+
+.key {
+  color: #ffd23f;
+}
+
+.back {
+  margin-top: 0.8em !important;
+}
+
+.back kbd {
+  margin: 0 0.15em;
+  padding: 0.05em 0.6em;
+  font: inherit;
+  font-weight: 700;
+  color: #fff;
+  border: 1px solid rgb(91 140 255 / 0.7);
+  border-radius: 5px;
+  background: rgb(47 107 255 / 0.18);
+}
+
+@keyframes scroll {
+  from {
+    transform: translateY(100vh);
+  }
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes flash {
+  from {
+    opacity: 0;
+    color: #c9d4ff;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 600px) {
+  .dump {
+    font-size: 11px;
+  }
+}
