@@ -13,6 +13,8 @@ export type SaveData = {
   secret?: boolean;
   /** Easter eggs encontrados (ex.: "hold" = segurou o Enter no boot). */
   eggs?: string[];
+  /** Casas da chave de acesso já preenchidas (índices). */
+  dial?: number[];
 };
 
 const KEY = "mm-port";

@@ -15,7 +15,7 @@ export const CAREER: { tier: Tier; title: string; text: string }[] = [
   { tier: "bronze", title: "Sempre estudando", text: "Trilha na Alura, com anotações abertas no GitHub" },
 ];
 
-export type TrophyId = "start" | "open" | "tour" | "keys" | "edge" | "konami" | "plat";
+export type TrophyId = "start" | "open" | "tour" | "keys" | "edge" | "konami" | "hold" | "plat";
 
 /** Troféus da visita (ganhos explorando o site, salvos no navegador). */
 export const TROPHIES: { id: TrophyId; title: string; text: string; tier: Tier; hidden?: boolean }[] = [
@@ -25,5 +25,6 @@ export const TROPHIES: { id: TrophyId; title: string; text: string; tier: Tier; 
   { id: "keys", title: "Mãos no controle", text: "Navegou pelo teclado ou controle.", tier: "prata" },
   { id: "edge", title: "Borda do mapa", text: "Insistiu depois do último projeto.", tier: "ouro", hidden: true },
   { id: "konami", title: "Velha guarda", text: "Digitou o código mais famoso dos games.", tier: "ouro", hidden: true },
+  { id: "hold", title: "O policial de ressaca", text: "Esperou o sistema carregar até o fim.", tier: "ouro", hidden: true },
   { id: "plat", title: "Platina", text: "Conseguiu todos os troféus.", tier: "platina" },
 ];

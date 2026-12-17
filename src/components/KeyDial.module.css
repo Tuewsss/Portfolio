@@ -1,0 +1,253 @@
+/* Fundo escurecido por cima da tela de perfis */
+.dial {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(3 5 12 / 0.72);
+  backdrop-filter: blur(10px);
+  animation: appear 0.3s ease both;
+}
+
+.panel {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  width: min(100%, 560px);
+  padding: 30px 26px 22px;
+  font: 13px/1.6 ui-monospace, "Cascadia Mono", Consolas, "SF Mono", monospace;
+  color: #7f8aa6;
+  background: radial-gradient(ellipse 80% 60% at 50% 0%, rgb(47 107 255 / 0.12), transparent 70%), #080b16;
+  border: 1px solid rgb(91 140 255 / 0.22);
+  border-radius: 18px;
+  box-shadow: 0 30px 80px rgb(0 0 0 / 0.55);
+  animation: rise 0.45s var(--ease) both;
+}
+
+.panel p {
+  margin: 0;
+}
+
+.head b {
+  color: #e9eeff;
+}
+
+.count {
+  margin-top: -12px !important;
+  color: #4d5672;
+}
+
+/* ===== as 10 casas ===== */
+.slots {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: clamp(4px, 1.2vw, 8px);
+  width: 100%;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slot {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  font-size: clamp(16px, 3.4vw, 24px);
+  font-weight: 700;
+  border: 1px solid rgb(91 140 255 / 0.16);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.02);
+  transition:
+    color 0.3s,
+    border-color 0.3s,
+    box-shadow 0.3s,
+    background 0.3s;
+}
+
+/* casa ainda escondida */
+.missing {
+  color: #2a3247;
+}
+
+/* número encontrado, esperando ser digitado: aparece apagado */
+.found {
+  color: rgb(91 140 255 / 0.32);
+}
+
+/* chute numa casa sem fragmento: número comum, sem brilho (não diz se acertou) */
+.guess {
+  color: #e9eeff;
+  border-color: rgb(255 255 255 / 0.22);
+}
+
+/* a próxima casa a preencher pisca */
+.active {
+  border-color: rgb(91 140 255 / 0.75);
+  box-shadow: 0 0 16px rgb(47 107 255 / 0.35);
+  animation: breathe 1.6s ease-in-out infinite;
+}
+
+/* preenchida: acende em azul */
+.typed {
+  color: #cfdcff;
+  text-shadow: 0 0 12px rgb(91 140 255 / 0.9);
+  border-color: rgb(91 140 255 / 0.5);
+  background: rgb(47 107 255 / 0.14);
+  animation: lock 0.45s var(--ease);
+}
+
+/* número errado: as casas balançam */
+.miss {
+  animation: shake 0.4s;
+}
+
+/* chave completa */
+.open .slot {
+  border-color: #5b8cff;
+  box-shadow: 0 0 22px rgb(47 107 255 / 0.55);
+}
+
+.status {
+  min-height: 1.6em;
+}
+
+.tag {
+  color: #ffd23f;
+}
+
+.bad .tag {
+  color: #ff5f6d;
+}
+
+.ok .tag {
+  color: #5b8cff;
+  text-shadow: 0 0 10px rgb(91 140 255 / 0.6);
+}
+
+/* ===== teclado numérico ===== */
+.keys {
+  display: grid;
+  grid-template-columns: repeat(3, 58px);
+  gap: 10px;
+  margin-top: 4px;
+}
+
+/* o 0 fica no meio da última linha (o apagar vem logo depois, à direita) */
+.keys .key:nth-child(10) {
+  grid-column: 2;
+}
+
+.erase {
+  font-size: 17px;
+  color: #7f8aa6;
+}
+
+.key {
+  height: 50px;
+  font: inherit;
+  font-size: 19px;
+  font-weight: 600;
+  color: #c9d4ff;
+  background: rgb(255 255 255 / 0.04);
+  border: 1px solid rgb(91 140 255 / 0.2);
+  border-radius: 12px;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.12s;
+}
+
+.key:hover,
+.key:focus-visible {
+  outline: 0;
+  color: #fff;
+  background: rgb(47 107 255 / 0.2);
+  border-color: rgb(140 175 255 / 0.9);
+  box-shadow: 0 0 16px rgb(47 107 255 / 0.4);
+}
+
+.key:active {
+  transform: translateY(1px) scale(0.96);
+}
+
+.exit {
+  margin-top: 4px;
+  padding: 4px 8px;
+  font: inherit;
+  color: #4d5672;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.exit:hover,
+.exit:focus-visible {
+  outline: 0;
+  color: #c9d4ff;
+}
+
+.exit kbd {
+  margin-right: 0.6ch;
+  padding: 0.05em 0.5em;
+  font: inherit;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+}
+
+/* tela de toque: sem a tecla Esc, só "sair" */
+@media (pointer: coarse) {
+  .exit kbd {
+    display: none;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+
+@keyframes breathe {
+  50% {
+    box-shadow: 0 0 24px rgb(47 107 255 / 0.65);
+    border-color: rgb(140 175 255 / 0.95);
+  }
+}
+
+@keyframes lock {
+  0% {
+    transform: scale(1.18);
+  }
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-7px);
+  }
+  40%,
+  80% {
+    transform: translateX(7px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dial,
+  .panel,
+  .active,
+  .typed,
+  .miss {
+    animation: none;
+  }
+}

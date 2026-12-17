@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { FRAGMENTS } from "@/data/accessKey";
 import { PROJECTS, type Project } from "@/data/projects";
 import { SCENES, type Theme } from "@/data/themes";
+import { isLegendUnlocked } from "@/lib/accessKey";
 import { isReduced } from "@/lib/motion";
 import { sfx, unlockAudio } from "@/lib/sound";
 import { getSave, updateSave, useSave } from "@/lib/storage";
@@ -14,6 +16,7 @@ import { ControlCenter, type ControlAction } from "./ControlCenter";
 import { Cursor } from "./Cursor";
 import { Home, VIEWS, type View } from "./home/Home";
 import { ProjectJourney, type JourneyControls } from "./journey/ProjectJourney";
+import { KeyDial, type DialControls } from "./KeyDial";
 import { Meteors } from "./Meteors";
 import { Toasts } from "./Toasts";
 import { Users, type UserId } from "./Users";
@@ -83,14 +86,13 @@ export function Console() {
   const [user, setUser] = useState<UserId>("visitante");
   const [view, setView] = useState<View>("projetos");
   const [sel, setSel] = useState(0);
-  const [overlay, setOverlay] = useState<"launch" | "cc" | null>(null);
+  const [overlay, setOverlay] = useState<"launch" | "cc" | "dial" | null>(null);
   const [launch, setLaunch] = useState<{ project: Project; from: DOMRect } | null>(null);
   const [calm, setCalm] = useState(false);
   const [zenSince, setZenSince] = useState(0);
   const [nudge, setNudge] = useState(0);
   const [edgeWhisper, setEdgeWhisper] = useState("");
   const [newSlot, setNewSlot] = useState(-1);
-  const [userWhisper, setUserWhisper] = useState("");
   const [meteors, setMeteors] = useState(0);
 
   const lastInput = useRef<"kbd" | "pad" | "mouse">("kbd");
@@ -99,6 +101,7 @@ export function Console() {
   const visited = useRef(new Set<View>());
   const konamiKeys = useRef<string[]>([]);
   const journey = useRef<JourneyControls>(null);
+  const dial = useRef<DialControls>(null);
 
   const projects = useMemo(() => PROJECTS.filter((p) => !p.secret || save.secret), [save.secret]);
   /** Projetos da página de apresentação (o secreto não entra na viagem). */
@@ -108,6 +111,13 @@ export function Console() {
   useEffect(() => {
     document.body.classList.toggle("calm", calm);
   }, [calm]);
+
+  // Troféus dos easter eggs: entregues ao chegar nos perfis (não aparecem por cima do boot).
+  useEffect(() => {
+    if (screen !== "users") return;
+    const s = getSave();
+    for (const f of FRAGMENTS) if (s.eggs?.includes(f.egg)) unlock(f.trophy);
+  }, [screen]);
 
   // ===== ações =====
 
@@ -228,9 +238,9 @@ export function Console() {
   }
 
   function chooseUser(u: UserId) {
-    if (u === "lenda" && !getSave().tro.includes("konami")) {
-      sfx.error();
-      setUserWhisper("Dizem que um código antigo abre este perfil:  ↑ ↑ ↓ ↓ ← → ← → B A");
+    if (u === "lenda" && !isLegendUnlocked(getSave())) {
+      sfx.ok();
+      setOverlay("dial");
       return false;
     }
     sfx.ok();
@@ -241,6 +251,13 @@ export function Console() {
     visited.current.add(v);
     window.setTimeout(() => unlock("start"), 1400);
     return true;
+  }
+
+  /** Fecha a chave de acesso e devolve o foco ao perfil secreto. */
+  function closeDial() {
+    setOverlay(null);
+    sfx.back();
+    requestAnimationFrame(() => all("[data-user]")[2]?.focus({ preventScroll: true }));
   }
 
   function clickTile(i: number) {
@@ -268,6 +285,15 @@ export function Console() {
       return true;
     }
     if (screen === "boot") return false;
+
+    if (overlay === "dial") {
+      if (a === "back" || a === "home") closeDial();
+      else if (a === "left" || a === "right") dial.current?.move(a === "left" ? -1 : 1, 0);
+      else if (a === "up" || a === "down") dial.current?.move(0, a === "up" ? -1 : 1);
+      else if (a === "ok") (document.activeElement as HTMLElement | null)?.closest<HTMLElement>("[data-key]")?.click();
+      else return false;
+      return true;
+    }
 
     if (screen === "users") {
       if (a === "left" || a === "right") {
@@ -357,6 +383,7 @@ export function Console() {
       return;
     }
     if (ev.metaKey || ev.ctrlKey || ev.altKey || screen === "boot") return;
+    if (overlay === "dial" && ev.key === "Backspace") return; // no discador, apaga (não fecha)
     const a = KEYMAP[ev.key];
     if (!a) return;
 
@@ -460,8 +487,10 @@ export function Console() {
       )}
 
       {screen === "users" && (
-        <Users legendUnlocked={save.tro.includes("konami")} whisper={userWhisper} onChoose={chooseUser} onClearWhisper={() => setUserWhisper("")} />
+        <Users legendUnlocked={isLegendUnlocked(save)} onChoose={chooseUser} />
       )}
+
+      {screen === "users" && overlay === "dial" && <KeyDial controls={dial} onClose={closeDial} />}
 
       {screen === "home" && (
         <Home
