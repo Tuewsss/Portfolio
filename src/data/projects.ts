@@ -25,6 +25,15 @@ export type Brand = {
   backdrop?: string;
 };
 
+/** Desenhos de cena em pixel (ver lib/pixelScenes.ts). */
+export type SceneKind = "galaxy" | "rings" | "paper" | "clouds";
+
+/**
+ * Cena em pixel do cartão do projeto na tela Início (pontilhado 40×40, como o céu): o desenho do conceito do
+ * projeto nas cores dele. `palette`: 5 cores, da mais escura à mais clara.
+ */
+export type Scene = { kind: SceneKind; palette: [string, string, string, string, string] };
+
 /** Pasta de vidro do "Como funciona": ao abrir, as folhas sobem com as informações. */
 export type Folder = {
   name: string;
@@ -45,6 +54,8 @@ export type Project = {
   icon?: IconName;
   /** Logo, cores, fonte e efeito de fundo da marca do projeto. */
   brand?: Brand;
+  /** Cena em pixel do cartão na tela Início (quando o repositório dele aparece nas Novidades). */
+  scene?: Scene;
   /** Cor de destaque do projeto. */
   accent: string;
   /** Cores do tile e do fundo enquanto não houver GIF. */
@@ -96,6 +107,8 @@ export const PROJECTS: Project[] = [
       backdrop: "/brands/hadvisory/fundo.svg",
     },
     accent: "#4fa3df",
+    // Nuvem em pixel no céu azul da marca (Cloud e DevOps).
+    scene: { kind: "clouds", palette: ["#0b3a66", "#165a96", "#237ec4", "#9cc8ec", "#ffffff"] },
     // Céu da marca: azul no alto clareando até o horizonte quase branco; chão em azul fundo (texto branco legível).
     palette: ["#1b5fa0", "#4fa3df", "#e3f1fc", "#1d5f9e", "#0b2a55"],
     tone: "light",
@@ -169,6 +182,8 @@ export const PROJECTS: Project[] = [
       font: "bricolage",
     },
     accent: "#e3a36f",
+    // Anéis de disco (o analisador de espaço) nas cores "terra e papel" da marca: argila → terracota → papel.
+    scene: { kind: "rings", palette: ["#2a1a12", "#4a3528", "#b05a2a", "#dca277", "#f3eadb"] },
     palette: ["#b8664a", "#e3a36f", "#f3eadb", "#8e4a33", "#4a3528"],
     tone: "light",
     effect: "paper",
@@ -229,6 +244,8 @@ export const PROJECTS: Project[] = [
       font: "playfair",
     },
     accent: "#d6d1c8",
+    // Folha de papel com linhas de texto e o coração vermelho da logo.
+    scene: { kind: "paper", palette: ["#1c1b1a", "#4b4946", "#b8333a", "#e6dfd3", "#f7f6f3"] },
     palette: ["#4b4946", "#8e8a84", "#f7f6f3", "#4b4946", "#1c1b1a"],
     tone: "light",
     effect: "paper",
@@ -288,6 +305,8 @@ export const PROJECTS: Project[] = [
       gradient: ["#2f6bff", "#8fb0ff"],
     },
     accent: "#2f6bff",
+    // A mesma galáxia do céu da Início, em miniatura.
+    scene: { kind: "galaxy", palette: ["#03060f", "#0a1a46", "#1f52d6", "#78aaff", "#ebf2ff"] },
     palette: ["#0a1430", "#16307a", "#2f6bff", "#0d1a3d", "#060b1a"],
     effect: "grid",
     repo: "https://github.com/Tuewsss/Portfolio",
