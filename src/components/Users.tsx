@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { cx } from "@/lib/cx";
+import { wait } from "@/lib/motion";
+import type { Burst } from "./ascii/AsciiField";
 import { Icon } from "./Icon";
+import { ProfilesBackdrop } from "./ProfilesBackdrop";
 import styles from "./Users.module.css";
 
 export type UserId = "visitante" | "recrutador" | "lenda";
@@ -13,6 +16,8 @@ const USERS: {
   name: string;
   desc: string;
   colors: [string, string];
+  /** colors[0] em matiz e saturação (para os caracteres do fundo). */
+  hs: [number, number];
 }[] = [
   {
     id: "recrutador",
@@ -20,6 +25,7 @@ const USERS: {
     name: "Recrutador(a)",
     desc: "Quero conhecer o Mateus",
     colors: ["#2bb8a0", "#0b2c2a"],
+    hs: [170, 62],
   },
   {
     id: "visitante",
@@ -27,6 +33,7 @@ const USERS: {
     name: "Visitante",
     desc: "Quero ver os projetos",
     colors: ["#2f6bff", "#0c1a44"],
+    hs: [222, 100],
   },
   {
     id: "lenda",
@@ -34,27 +41,26 @@ const USERS: {
     name: "Lenda",
     desc: "Desbloqueado pelo código",
     colors: ["#ecc95e", "#4a3a10"],
+    hs: [45, 80],
   },
 ];
 
+/** Perfil bloqueado: luz cinza e caracteres sem cor. */
+const LOCKED = { color: "#6b7180", hs: [222, 0] as [number, number] };
+
+/** Depois de escolher: a cor do perfil se espalha, a onda corre pela tela e aí segue para o console. */
+const SPREAD_MS = 320;
+const CHOOSE_MS = 950;
+
 type UsersProps = {
-  /** O perfil secreto "Lenda" já foi liberado (código Konami). */
+  /** O perfil secreto "Lenda" já foi liberado (chave de acesso completa). */
   legendUnlocked: boolean;
-  /** Dica que aparece embaixo (ex.: ao tentar o perfil bloqueado). */
-  whisper: string;
-  /** Escolheu um perfil. Retorna false se foi recusado (perfil bloqueado). */
+  /** Escolheu um perfil. Retorna false se não entrou (perfil bloqueado abre a chave de acesso). */
   onChoose: (id: UserId) => boolean;
-  /** Apaga a dica quando a pessoa troca de perfil. */
-  onClearWhisper: () => void;
 };
 
 /** "Quem vai explorar?": escolha de perfil, como na tela de usuários de um console. */
-export function Users({
-  legendUnlocked,
-  whisper,
-  onChoose,
-  onClearWhisper,
-}: UsersProps) {
+export function Users({ legendUnlocked, onChoose }: UsersProps) {
   useEffect(() => {
     const t = window.setTimeout(
       () =>
@@ -78,7 +84,6 @@ export function Users({
     const n = Math.max(0, Math.min(USERS.length - 1, i));
     if (n === act) return;
     setAct(n);
-    onClearWhisper();
     document
       .querySelectorAll<HTMLElement>("[data-user]")
       [n]?.focus({ preventScroll: true });
@@ -104,32 +109,30 @@ export function Users({
     drag.current = null;
   };
 
-  // O balanço fica na lista de classes controlada pelo React: se fosse só no DOM, qualquer
-  // re-render apagaria a classe e a animação de entrada (fadeup) recomeçaria, sumindo o perfil.
-  const [shook, setShook] = useState<number | null>(null);
-  const shake = (el: HTMLElement, i: number) => {
-    if (shook === i) {
-      el.classList.remove(styles.shake);
-      el.getBoundingClientRect(); // força o navegador a reiniciar a animação
-      el.classList.add(styles.shake);
-    } else setShook(i);
-  };
+  const [burst, setBurst] = useState<Burst | null>(null);
+  const [spread, setSpread] = useState(false);
 
   const choose = (el: HTMLElement, u: UserId, i: number) => {
     if (pressed !== null) return;
-    const locked = u === "lenda" && !legendUnlocked;
-    if (locked) {
-      onChoose(u);
-      shake(el, i);
+    if (u === "lenda" && !legendUnlocked) {
+      onChoose(u); // abre a chave de acesso
       return;
     }
-    // Efeito de apertar o botão; a escolha vale logo depois.
+    // Efeito de apertar o botão + a cor do perfil tomando a tela; depois a onda sai do avatar.
+    const r = (el.querySelector(`.${styles.av}`) ?? el).getBoundingClientRect();
+    setSpread(true);
     setPressed(i);
-    window.setTimeout(() => onChoose(u), 450);
+    window.setTimeout(() => setBurst({ x: r.left + r.width / 2, y: r.top + r.height / 2 }), wait(SPREAD_MS));
+    window.setTimeout(() => onChoose(u), wait(CHOOSE_MS));
   };
+
+  const current = USERS[act];
+  const lockedNow = current.id === "lenda" && !legendUnlocked;
+  const light = lockedNow ? LOCKED : { color: current.colors[0], hs: current.hs };
 
   return (
     <section className={styles.users} aria-label="Escolha de perfil">
+      <ProfilesBackdrop color={light.color} hue={light.hs[0]} saturation={light.hs[1]} spread={spread} burst={burst} />
       <div>
         <h1>Quem vai explorar?</h1>
         <p className={styles.sub}>Escolha um perfil para começar.</p>
@@ -161,13 +164,9 @@ export function Users({
                     locked && styles.lock,
                     act === i && styles.on,
                     pressed === i && styles.press,
-                  shook === i && styles.shake,
                   )}
                   style={{ "--i": i } as CSSProperties}
-                  onFocus={() => {
-                    if (act !== i) onClearWhisper();
-                    setAct(i);
-                  }}
+                  onFocus={() => setAct(i)}
                   onPointerDown={() => (wasActive.current = act === i)}
                   onClick={(e) => {
                     // Clique do mouse num perfil que não está no centro só o traz para o centro.
@@ -200,7 +199,6 @@ export function Users({
             })}
           </div>
         </div>
-        <div className={styles.whisper}>{whisper}</div>
       </div>
     </section>
   );

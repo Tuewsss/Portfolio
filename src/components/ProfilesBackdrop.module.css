@@ -1,0 +1,76 @@
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  animation: appear 1.2s ease both;
+}
+
+.rain,
+.shapes {
+  position: absolute;
+  inset: 0;
+}
+
+/* chuva de código: bem apagada, e mais ainda no meio (onde ficam os textos) */
+.rain {
+  opacity: 0.08;
+  mask-image: radial-gradient(ellipse 70% 62% at 50% 55%, rgb(0 0 0 / 0.25) 35%, #000 85%);
+  transition: opacity 0.5s ease;
+}
+
+@media (max-width: 700px) {
+  .rain {
+    opacity: 0.045;
+  }
+}
+
+.shapes {
+  opacity: 0.5;
+}
+
+/* luz suave na cor do perfil em foco, atrás da lista */
+.light {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  width: 62vmin;
+  height: 62vmin;
+  border-radius: 50%;
+  background-color: var(--light);
+  filter: blur(90px);
+  opacity: 0.16;
+  transform: translate(-50%, -50%);
+  transition:
+    background-color 0.4s ease,
+    opacity 0.5s ease;
+}
+
+/* escolheu um perfil: a luz cresce junto com a cor se espalhando */
+.spread .light {
+  opacity: 0.3;
+  transform: translate(-50%, -50%) scale(1.6);
+  transition:
+    background-color 0.4s ease,
+    opacity 0.3s ease,
+    transform 0.35s var(--ease);
+}
+
+/* depois, a chuva e a luz apagam junto com a onda */
+.leaving .rain,
+.leaving .light {
+  opacity: 0;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop {
+    animation: none;
+  }
+}

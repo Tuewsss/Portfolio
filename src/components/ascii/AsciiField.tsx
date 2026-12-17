@@ -38,18 +38,35 @@ type AsciiFieldProps = {
   hue?: number;
   /** Saturação da cor, em %. */
   saturation?: number;
+  /** Quanto o foco acende os caracteres por perto (somado ao brilho). */
+  glow?: number;
+  /**
+   * Onda: sai deste ponto (px da tela) assim que chega, empurra os caracteres para fora e os
+   * apaga (viram "." e somem) depois que ela passa.
+   */
+  burst?: Burst | null;
+  /**
+   * Cor de destaque numa região (ex.: a cor do perfil em foco): os caracteres perto de (x, y)
+   * (0–1 da área) ganham essa cor, rareando até `radius` (fração do lado maior). Troca de cor flui.
+   */
+  accent?: Accent | null;
   /** "reveal" mostra a imagem escondida e a grade por trás dos caracteres. */
   mode?: "normal" | "reveal";
   className?: string;
   onStats?: (stats: AsciiStats) => void;
 };
 
+export type Burst = { x: number; y: number };
+export type Accent = { hue: number; saturation: number; x: number; y: number; radius: number };
+
 /** Tons de cor por caractere (do mais escuro ao mais claro). */
 const LEVELS = 8;
 /** Mola que traz a célula de volta (fração por quadro a 60 fps). */
 const SPRING = 0.12;
-/** Quanto o foco acende os caracteres (somado ao brilho). */
-const GLOW = 0.35;
+/** Onda: velocidade (px por ms), distância em que o caractere se apaga depois que ela passa, empurrão. */
+const BURST_SPEED = 2.6;
+const BURST_FADE = 320;
+const BURST_PUSH = 70;
 /** Cintilação: amplitude no brilho. */
 const TWINKLE = 0.05;
 /** Sem nada se mexendo, redesenha só a cada X ms (para a cintilação continuar, gastando pouco). */
@@ -72,16 +89,19 @@ export function AsciiField({
   force = 22,
   hue = 222,
   saturation = 100,
+  glow: glowAmount = 0.35,
+  burst = null,
+  accent = null,
   mode = "normal",
   className,
   onStats,
 }: AsciiFieldProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   /** Opções que mudam sem refazer a grade (lidas a cada quadro). */
-  const live = useRef({ radius, force, mode, onStats, dirty: true });
+  const live = useRef({ radius, force, glowAmount, burst, accent, mode, onStats, dirty: true });
 
   useEffect(() => {
-    live.current = { radius, force, mode, onStats, dirty: true };
+    live.current = { radius, force, glowAmount, burst, accent, mode, onStats, dirty: true };
   });
 
   useEffect(() => {
@@ -102,6 +122,14 @@ export function AsciiField({
     let padY = 0;
     let grid = new Float32Array(0); // brilho de todas as células (para o modo "reveal")
     let atlas: HTMLCanvasElement | null = null;
+    // Cor de destaque: atlas próprio e a cor atual (que flui até a pedida).
+    let accentAtlas: HTMLCanvasElement | null = null;
+    let accHue = -1;
+    let accSat = 0;
+    let accRad = -1; // raio atual da região (flui até o pedido, rápido: a "contaminação")
+    // Onda: qual foi recebida e quando começou.
+    let burstSeen: Burst | null = null;
+    let burstAt = 0;
     // Só as células com caractere, em listas paralelas (rápido de percorrer a cada quadro).
     let n = 0;
     let px = new Float32Array(0); // canto da célula, em pixels do canvas
@@ -112,6 +140,7 @@ export function AsciiField({
     let ox = new Float32Array(0); // deslocamento atual (px da página)
     let oy = new Float32Array(0);
     let glow = new Float32Array(0);
+    let fade = new Float32Array(0); // 1 = normal; 0 = apagado pela onda
     let phase = new Float32Array(0);
     let lock = new Float32Array(0); // decodificação: ms (desde a montagem) em que a célula trava
 
@@ -146,6 +175,7 @@ export function AsciiField({
       ox = new Float32Array(n);
       oy = new Float32Array(n);
       glow = new Float32Array(n);
+      fade = new Float32Array(n).fill(1);
       phase = new Float32Array(n);
       lock = new Float32Array(n);
       let k = 0;
@@ -166,7 +196,39 @@ export function AsciiField({
       }
 
       atlas = buildAtlas(cw, ch, cellH * dpr, hue, saturation);
+      accentAtlas = null;
+      accHue = -1;
+      accRad = -1;
       live.current.dirty = true;
+    };
+
+    /** Leva a cor de destaque até a pedida (caminho mais curto no círculo das cores). Devolve se mudou. */
+    const flowAccent = (dt: number) => {
+      const a = live.current.accent;
+      if (!a || !atlas) return false;
+      // Raio: ~250 ms para chegar (a cor se espalhando pela tela).
+      let grew = false;
+      if (accRad < 0 || isReduced()) {
+        grew = accRad !== a.radius;
+        accRad = a.radius;
+      } else if (Math.abs(a.radius - accRad) > 0.002) {
+        accRad += (a.radius - accRad) * (1 - Math.pow(0.0001, dt / 0.25));
+        grew = true;
+      }
+      if (accHue < 0 || isReduced()) {
+        if (accHue === a.hue && accSat === a.saturation && accentAtlas) return grew;
+        accHue = a.hue;
+        accSat = a.saturation;
+      } else {
+        const k = 1 - Math.pow(0.0001, dt / 0.4); // ~400 ms
+        const dh = ((a.hue - accHue + 540) % 360) - 180;
+        const ds = a.saturation - accSat;
+        if (Math.abs(dh) < 0.5 && Math.abs(ds) < 0.5 && accentAtlas) return grew;
+        accHue = (accHue + dh * k + 360) % 360;
+        accSat += ds * k;
+      }
+      accentAtlas = buildAtlas(cw, ch, cellH * dpr, accHue, accSat);
+      return true;
     };
 
     // ===== desenho =====
@@ -212,6 +274,13 @@ export function AsciiField({
       const tick = Math.floor(since / SCRAMBLE_TICK);
       const tw = still ? 0 : t * 0.002;
 
+      // Região da cor de destaque (em px da página).
+      const acc = live.current.accent;
+      const useAcc = !!acc && !!accentAtlas;
+      const ax = acc ? acc.x * canvas.clientWidth : 0;
+      const ay = acc ? acc.y * canvas.clientHeight : 0;
+      const ar = acc ? Math.max(0.001, accRad) * Math.max(canvas.clientWidth, canvas.clientHeight) : 1;
+
       for (let i = 0; i < n; i++) {
         let ci: number;
         let b: number;
@@ -221,26 +290,36 @@ export function AsciiField({
           ci = 1 + (((i * 2654435761) ^ (tick * 40503)) >>> 0) % (RAMP.length - 1);
           b = 0.3 + 0.25 * base[i];
         } else {
-          b = (base[i] + glow[i]) * dim;
+          b = (base[i] + glow[i]) * dim * fade[i];
           if (!still) b += TWINKLE * Math.sin(tw + phase[i]);
           if (b < MIN_BRIGHTNESS) continue;
           ci = brightnessToIndex(b);
         }
         const lv = Math.min(LEVELS - 1, Math.floor(Math.min(1, b) * LEVELS));
-        ctx.drawImage(atlas, ci * cw, lv * ch, cw, ch, (px[i] + ox[i] * dpr) | 0, (py[i] + oy[i] * dpr) | 0, cw, ch);
+        // Destaque pontilhado: quanto mais perto do centro, mais células com a cor do destaque.
+        let src = atlas;
+        if (useAcc && phase[i] / (Math.PI * 2) < 1 - Math.hypot(mx[i] - ax, my[i] - ay) / ar) src = accentAtlas!;
+        ctx.drawImage(src, ci * cw, lv * ch, cw, ch, (px[i] + ox[i] * dpr) | 0, (py[i] + oy[i] * dpr) | 0, cw, ch);
       }
       ctx.globalAlpha = 1;
     };
 
     // ===== movimento =====
     /** Empurra e acende as células perto do foco; devolve o maior passo do quadro (0 = tudo parado). */
-    const step = (dt: number) => {
-      const { radius: R, force: F } = live.current;
+    const step = (dt: number, t: number) => {
+      const { radius: R, force: F, glowAmount: G, burst: B } = live.current;
       const f = getFocus();
       const rect = canvas.getBoundingClientRect();
       const fx = f.x - rect.left;
       const fy = f.y - rect.top;
-      const on = f.source !== "none";
+      const on = f.source !== "none" && !B;
+      if (B !== burstSeen) {
+        burstSeen = B;
+        burstAt = t;
+      }
+      const front = B ? (t - burstAt) * BURST_SPEED : 0;
+      const bx = B ? B.x - rect.left : 0;
+      const by = B ? B.y - rect.top : 0;
       const k = 1 - Math.pow(1 - SPRING, dt * 60);
       let moved = 0;
       for (let i = 0; i < n; i++) {
@@ -255,7 +334,21 @@ export function AsciiField({
             const p = (1 - d / R) ** 2;
             tx = (dx / d) * F * p;
             ty = (dy / d) * F * p;
-            tg = GLOW * p;
+            tg = G * p;
+          }
+        }
+        if (B) {
+          // A onda já passou por aqui? Empurra para fora e vai apagando.
+          const dx = mx[i] - bx;
+          const dy = my[i] - by;
+          const d = Math.hypot(dx, dy) || 1;
+          const past = front - d;
+          if (past > 0) {
+            const p = Math.min(1, past / BURST_FADE);
+            fade[i] = 1 - p;
+            tx = (dx / d) * BURST_PUSH * p;
+            ty = (dy / d) * BURST_PUSH * p;
+            tg = 0.5 * (1 - p); // acende na passagem da onda
           }
         }
         const sx = (tx - ox[i]) * k;
@@ -287,9 +380,11 @@ export function AsciiField({
       frames++;
 
       const still = isReduced();
-      const moved = still ? 0 : step(dt);
+      const moved = still ? 0 : step(dt, t);
       const decoding = intro > 0 && t - introStart < intro + 50;
-      const busy = moved > 0.02 || decoding || live.current.dirty;
+      const bursting = !!live.current.burst && !still;
+      const flowing = flowAccent(dt);
+      const busy = moved > 0.02 || decoding || bursting || flowing || live.current.dirty;
       // Movimento reduzido: desenha uma vez e só redesenha se algo mudar.
       // Parado: redesenha devagar (cintilação). Mexendo ou decodificando: todo quadro.
       if (busy || (!still && t - lastDraw >= IDLE_MS)) {
