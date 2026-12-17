@@ -25,6 +25,7 @@ export function Folders({ folders, open, onToggle }: FoldersProps) {
           <div key={f.name} className={cx(styles.slot, isOpen && styles.open)} style={{ "--i": i } as CSSProperties}>
             <button
               className={styles.folder}
+              data-folder={i}
               aria-expanded={isOpen}
               aria-label={`${f.name}: ${isOpen ? "fechar" : "abrir"} pasta`}
               onClick={() => onToggle(isOpen ? -1 : i)}

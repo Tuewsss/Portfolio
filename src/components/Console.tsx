@@ -290,6 +290,7 @@ export function Console() {
         else closeProject();
       } else if (a === "l1" || a === "r1") journey.current?.jump(a === "l1" ? -1 : 1);
       else if (a === "ok") journey.current?.next();
+      else if (a === "up" || a === "down") return journey.current?.pick(a === "up" ? -1 : 1) ?? false;
       else if (a === "left" || a === "right") countNav();
       else return false;
       return true;

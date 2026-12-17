@@ -293,17 +293,65 @@
   margin: 0 0 34px;
 }
 
-.swipe {
+/* convite da capa: uma tecla só, que afunda como se estivesse sendo segurada */
+.explore {
   display: inline-flex;
-  gap: 10px;
   align-items: center;
+  min-height: 52px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
   font-weight: 600;
-  color: var(--dim);
+  color: var(--ink);
+  transition: background 0.25s;
 }
 
-.swipe i {
-  font-style: normal;
-  animation: nudgeRight 1.6s ease-in-out infinite;
+.explore:hover {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+.explore kbd {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: 0 3px;
+  border-radius: 8px;
+  font: inherit;
+  line-height: 1;
+  color: #fff;
+  background: var(--b-primary, #0d1420);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--b-primary, #0d1420) 55%, #000);
+  animation: press 2.4s ease-in-out infinite;
+}
+
+/* projeto escuro sem marca: tecla clara */
+.group:not(.light, .branded) .explore kbd {
+  color: #0d1420;
+  background: #f4f6fb;
+  box-shadow: 0 3px 0 rgba(244, 246, 251, 0.4);
+}
+
+.byTouch {
+  display: none;
+}
+
+@keyframes press {
+  25%,
+  70% {
+    translate: 0 3px;
+    box-shadow: 0 0 0 transparent;
+  }
+}
+
+@media (pointer: coarse) {
+  .byKeys {
+    display: none;
+  }
+  .byTouch {
+    display: inline;
+  }
 }
 
 @keyframes nudgeRight {
@@ -686,6 +734,18 @@
   bottom: 38px;
   font-size: 13px;
   color: var(--faint);
+}
+
+/* escondido enquanto não serve (seta de voltar no começo, dica na capa) */
+.hud .off {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.hud .hint {
+  transition:
+    opacity 0.4s,
+    visibility 0.4s;
 }
 
 /* ===== fonte da marca (quando o projeto tem uma) ===== */

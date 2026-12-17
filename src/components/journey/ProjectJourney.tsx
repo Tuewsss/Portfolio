@@ -29,8 +29,10 @@ import styles from "./ProjectJourney.module.css";
 export type JourneyControls = {
   /** Pula para o começo do projeto anterior (-1) ou do próximo (1). */
   jump: (dir: -1 | 1) => void;
-  /** Desliza até o próximo capítulo. */
+  /** Desliza até o próximo capítulo (no capítulo das pastas, abre/fecha a pasta em foco). */
   next: () => void;
+  /** ↑ ↓: troca a pasta em foco. Devolve false se não há pastas na tela. */
+  pick: (dir: -1 | 1) => boolean;
   /** Fecha a página, voltando para o projeto em que a pessoa parou. */
   close: () => void;
 };
@@ -98,11 +100,39 @@ export function ProjectJourney({ projects, start, from, controls, onClose }: Pro
     cam.current.target = clamp(pos, 0, max);
   };
 
+  /** Botões das pastas do capítulo parado na tela (vazio se a câmera está andando ou não há pastas). */
+  const visibleFolders = () => {
+    const c = cam.current;
+    if (Math.abs(c.target - c.idx) > 0.3) return [];
+    return [...(stageRef.current?.querySelectorAll<HTMLElement>(`[data-at="${c.idx}"] [data-folder]`) ?? [])];
+  };
+
   useImperativeHandle(controls, () => ({
     jump: controlsJump,
     next: () => {
+      // Pastas na tela: ✕ abre/fecha a pasta em foco (ou a aberta, ou a primeira). Para seguir, segura →.
+      const list = visibleFolders();
+      if (list.length) {
+        const openEl = list.find((b) => b.getAttribute("aria-expanded") === "true");
+        const el = list.find((b) => b === document.activeElement) ?? openEl ?? list[0];
+        el.focus({ preventScroll: true });
+        el.click();
+        return;
+      }
       glideTo(Math.floor(cam.current.target + 0.5) + 1);
       sfx.move();
+    },
+    pick: (dir) => {
+      const list = visibleFolders();
+      if (!list.length) return false;
+      const cur = list.indexOf(document.activeElement as HTMLElement);
+      const from = cur >= 0 ? cur : list.findIndex((b) => b.getAttribute("aria-expanded") === "true");
+      const el = list[from < 0 ? 0 : clamp(from + dir, 0, list.length - 1)];
+      el.focus({ preventScroll: true });
+      // Com uma pasta aberta, trocar já abre a outra (folhear rápido pelo controle).
+      if (folder && el.getAttribute("aria-expanded") !== "true") el.click();
+      else sfx.move();
+      return true;
     },
     // Esc / ○ fecha primeiro a pasta aberta e só depois a página.
     close: () => {
@@ -286,6 +316,13 @@ export function ProjectJourney({ projects, start, from, controls, onClose }: Pro
         ? "A seguir"
         : "Fim";
 
+  // Na capa o convite "Segure →" já explica como andar: a dica do rodapé só entra depois.
+  const onCover = seg.type === "project" && seg.chapters[index - seg.start].kind === "cover";
+  // Nas pastas, ✕ abre a pasta em vez de avançar: a dica avisa.
+  const onFolders = seg.type === "project" && seg.chapters[index - seg.start].kind === "folders";
+  // Com um projeto só, contador e L1/R1 não têm o que fazer.
+  const many = projects.length > 1;
+
   // Ondas da abertura, uma atrás da outra: duas cores do projeto e, por último, o fundo da página.
   const waves = [
     opening.brand?.gradient[0] ?? opening.palette[0],
@@ -427,6 +464,10 @@ export function ProjectJourney({ projects, start, from, controls, onClose }: Pro
                         steps={s.chapters.length}
                         near={Math.abs(index - at) <= 1}
                         onClose={() => onClose(pi)}
+                        onExplore={() => {
+                          glideTo(at + 1);
+                          sfx.move();
+                        }}
                         openFolder={folder?.startsWith(`${p.id}:`) ? Number(folder.split(":")[1]) : -1}
                         onFolder={(i) => {
                           setFolder(i < 0 ? null : `${p.id}:${i}`);
@@ -447,11 +488,18 @@ export function ProjectJourney({ projects, start, from, controls, onClose }: Pro
           <button className={cx("btn gh", styles.back, styles.l)} onClick={() => onClose(owner[cam.current.idx])}>
             <i>○</i> Voltar
           </button>
-          <div className={cx(styles.counter, styles.r)}>
-            Projeto {pi + 1} de {projects.length}
-          </div>
+          {many && (
+            <div className={cx(styles.counter, styles.r)}>
+              Projeto {pi + 1} de {projects.length}
+            </div>
+          )}
 
-          <HoldButton dir={-1} className={cx(styles.arrow, styles.prev, styles.l)} onHold={setHold} onStep={stepScreen}>
+          <HoldButton
+            dir={-1}
+            className={cx(styles.arrow, styles.prev, styles.l, index === 0 && styles.off)}
+            onHold={setHold}
+            onStep={stepScreen}
+          >
             ‹
           </HoldButton>
           <HoldButton dir={1} className={cx(styles.arrow, styles.next, styles.r)} onHold={setHold} onStep={stepScreen}>
@@ -466,16 +514,20 @@ export function ProjectJourney({ projects, start, from, controls, onClose }: Pro
             <span className={styles.track2}>
               <i ref={barRef} />
             </span>
-            <div className={styles.skip}>
-              <button onClick={() => controlsJump(-1)} aria-label="Projeto anterior">
-                <kbd>L1</kbd> Anterior
-              </button>
-              <button onClick={() => controlsJump(1)} aria-label="Próximo projeto">
-                Próximo <kbd>R1</kbd>
-              </button>
-            </div>
+            {many && (
+              <div className={styles.skip}>
+                <button onClick={() => controlsJump(-1)} aria-label="Projeto anterior">
+                  <kbd>L1</kbd> Anterior
+                </button>
+                <button onClick={() => controlsJump(1)} aria-label="Próximo projeto">
+                  Próximo <kbd>R1</kbd>
+                </button>
+              </div>
+            )}
           </div>
-          <small className={cx(styles.hint, styles.r)}>Segure ← → ou arraste · Esc volta</small>
+          <small className={cx(styles.hint, styles.r, onCover && styles.off)}>
+            {onFolders ? "✕ abre a pasta · ↑ ↓ troca · Segure → para seguir" : "Segure ← → ou arraste · Esc volta"}
+          </small>
         </div>
       </div>
     </div>
@@ -539,6 +591,7 @@ function ChapterView({
   steps,
   near,
   onClose,
+  onExplore,
   openFolder,
   onFolder,
 }: {
@@ -548,6 +601,8 @@ function ChapterView({
   steps: number;
   near: boolean;
   onClose: () => void;
+  /** Clique no convite da capa: desliza até o próximo capítulo. */
+  onExplore: () => void;
   /** Índice da pasta aberta deste projeto (-1: nenhuma). */
   openFolder: number;
   onFolder: (i: number) => void;
@@ -579,9 +634,15 @@ function ChapterView({
             <p className={cx(styles.lead, styles.rv)} style={reveal(2)}>
               {p.desc}
             </p>
-            <span className={cx(styles.swipe, styles.rv)} style={reveal(3)}>
-              Segure → para explorar <i>→</i>
-            </span>
+            {/* o invólucro cuida da entrada; o botão fica livre para as transições dele */}
+            <div className={styles.rv} style={reveal(3)}>
+              <button className={styles.explore} onClick={onExplore}>
+                <span className={styles.byKeys}>
+                  Segure <kbd aria-label="seta para a direita">→</kbd> para explorar
+                </span>
+                <span className={styles.byTouch}>Arraste para explorar</span>
+              </button>
+            </div>
           </div>
           <div className={cx(styles.showcase, styles.par)} style={{ "--depth": -0.16 } as CSSProperties}>
             <div className={styles.rv} style={reveal(2)}>
