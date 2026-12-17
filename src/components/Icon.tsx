@@ -15,9 +15,31 @@ export type IconName =
   | "linkedin"
   | "instagram"
   | "code"
-  | "lock";
+  | "lock"
+  | "play"
+  | "pause"
+  | "prev"
+  | "next"
+  | "mail"
+  | "file";
 
 const PATHS: Record<IconName, ReactNode> = {
+  play: <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />,
+  pause: <path d="M8.5 5.5v13M15.5 5.5v13" strokeWidth={2.6} />,
+  prev: <path d="M6.5 5.5v13M18 5.5v13L9 12z" />,
+  next: <path d="M17.5 5.5v13M6 5.5v13l9-6.5z" />,
+  mail: (
+    <>
+      <rect x="3.5" y="5.5" width="17" height="13" rx="2.5" />
+      <path d="M4.5 7l7.5 6 7.5-6" />
+    </>
+  ),
+  file: (
+    <>
+      <path d="M6.5 3.5h7l4 4v13h-11z" />
+      <path d="M13.5 3.5v4h4M12 10.5v6M9.5 14l2.5 2.5 2.5-2.5" />
+    </>
+  ),
   x: <path d="M5 4.5h4l10 15h-4zM19 4.5l-5.6 6.4M5 19.5l5.6-6.4" />,
   linkedin: (
     <>

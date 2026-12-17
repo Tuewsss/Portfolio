@@ -60,6 +60,14 @@
   outline: 0;
 }
 
+/* item em destaque (Apresentação, para o Recrutador): mais largo e com o azul do console */
+.featured {
+  width: 200px;
+  background: linear-gradient(140deg, rgb(47 107 255 / 0.42), rgb(47 107 255 / 0.12));
+  border-color: rgb(127 164 255 / 0.55);
+  box-shadow: 0 0 26px rgb(47 107 255 / 0.25);
+}
+
 .item > span:first-child {
   font-size: 22px;
   line-height: 1;

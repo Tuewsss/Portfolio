@@ -5,18 +5,20 @@ import { TROPHIES } from "@/data/trophies";
 import { cx } from "@/lib/cx";
 import styles from "./ControlCenter.module.css";
 
-export type ControlAction = "snd" | "calm" | "zen" | "tro" | "boot" | "x";
+export type ControlAction = "show" | "snd" | "calm" | "zen" | "tro" | "boot" | "x";
 
 type ControlCenterProps = {
   open: boolean;
   soundOn: boolean;
   calm: boolean;
   trophies: number;
+  /** Destaca a "Apresentação" (o Recrutador): vira o primeiro item, com a cor de destaque. */
+  featureShow: boolean;
   onAction: (a: ControlAction) => void;
 };
 
-/** Central de controle (avatar, botão central ou tecla C): som, movimento, modo vista... */
-export function ControlCenter({ open, soundOn, calm, trophies, onAction }: ControlCenterProps) {
+/** Central de controle (avatar, botão central ou tecla C): apresentação, som, movimento, modo vista... */
+export function ControlCenter({ open, soundOn, calm, trophies, featureShow, onAction }: ControlCenterProps) {
   useEffect(() => {
     if (!open) return;
     const t = window.setTimeout(
@@ -26,11 +28,14 @@ export function ControlCenter({ open, soundOn, calm, trophies, onAction }: Contr
     return () => window.clearTimeout(t);
   }, [open]);
 
+  const show: [ControlAction, string, string, string] = ["show", "▶", "Apresentação", "Conheça o Mateus"];
   const items: [ControlAction, string, string, string][] = [
+    ...(featureShow ? [show] : []),
     ["snd", soundOn ? "♪" : "–", "Som", soundOn ? "Ligado" : "Desligado"],
     ["calm", "◐", "Movimento", calm ? "Reduzido" : "Completo"],
     ["zen", "◭", "Modo vista", "Esconde a interface"],
     ["tro", "★", "Troféus", `${trophies} de ${TROPHIES.length}`],
+    ...(featureShow ? [] : [show]),
     ["boot", "↻", "Reiniciar", "Ver o boot de novo"],
     ["x", "×", "Fechar", "Esc ou ○"],
   ];
@@ -40,7 +45,12 @@ export function ControlCenter({ open, soundOn, calm, trophies, onAction }: Contr
       <h4>Central de controle</h4>
       <div className={styles.row}>
         {items.map(([id, sym, title, sub]) => (
-          <button key={id} className={styles.item} data-cc={id} onClick={() => onAction(id)}>
+          <button
+            key={id}
+            className={cx(styles.item, id === "show" && featureShow && styles.featured)}
+            data-cc={id}
+            onClick={() => onAction(id)}
+          >
             <span>{sym}</span>
             <span>
               <b>{title}</b>

@@ -22,6 +22,7 @@ import { Home, VIEWS, type View } from "./home/Home";
 import { ProjectJourney, type JourneyControls } from "./journey/ProjectJourney";
 import { KeyDial, type DialControls } from "./KeyDial";
 import { Meteors } from "./Meteors";
+import { Presentation, type PresentationControls } from "./presentation/Presentation";
 import { Toasts } from "./Toasts";
 import { Users, type UserId } from "./Users";
 
@@ -91,7 +92,7 @@ export function Console() {
   const [view, setView] = useState<View>("inicio");
   const [sel, setSel] = useState(0);
   const [newsSel, setNewsSel] = useState(0);
-  const [overlay, setOverlay] = useState<"launch" | "cc" | "dial" | null>(null);
+  const [overlay, setOverlay] = useState<"launch" | "cc" | "dial" | "show" | null>(null);
   /** Projeto aberto: de onde veio o tile (animação) e de qual aba (para devolver o foco ao fechar). */
   const [launch, setLaunch] = useState<{ project: Project; from: DOMRect; origin: View } | null>(null);
   const [calm, setCalm] = useState(false);
@@ -108,6 +109,7 @@ export function Console() {
   const konamiKeys = useRef<string[]>([]);
   const journey = useRef<JourneyControls>(null);
   const dial = useRef<DialControls>(null);
+  const show = useRef<PresentationControls>(null);
 
   const projects = useMemo(() => PROJECTS.filter((p) => !p.secret || save.secret), [save.secret]);
   /** Projetos da página de apresentação (o secreto não entra na viagem). */
@@ -317,7 +319,26 @@ export function Console() {
     return true;
   }
 
+  // ===== apresentação (modo espectador) =====
+
+  function openShow() {
+    updateSave({ presented: true });
+    setOverlay("show");
+  }
+
+  /** Sai da apresentação para o portfólio (foco no primeiro cartão da Início). */
+  function closeShow() {
+    setOverlay(null);
+    sfx.ok();
+    if (view === "inicio") requestAnimationFrame(() => all("[data-news]")[nsel]?.focus({ preventScroll: true }));
+  }
+
   function onControl(a: ControlAction) {
+    if (a === "show") {
+      controlCenter(false, true);
+      openShow();
+      sfx.ok();
+    }
     if (a === "snd") setSound(!soundOn);
     if (a === "calm") setCalm((c) => !c);
     if (a === "zen") startZen();
@@ -341,10 +362,10 @@ export function Console() {
     sfx.ok();
     setUser(u);
     setScreen("home");
-    // O Recrutador cai no Perfil até existir o Modo espectador (Fase 4).
-    const v: View = u === "recrutador" ? "perfil" : "inicio";
-    setView(v);
-    visited.current.add(v);
+    setView("inicio");
+    visited.current.add("inicio");
+    // Recrutador na primeira visita: assiste à apresentação antes (depois, cai na Início como todos).
+    if (u === "recrutador" && !getSave().presented) openShow();
     window.setTimeout(() => unlock("start"), 1400);
     return true;
   }
@@ -403,6 +424,19 @@ export function Console() {
         return true;
       }
       return false;
+    }
+
+    if (overlay === "show") {
+      const p = show.current;
+      if (!p) return false;
+      if (a === "back" || a === "home") p.back();
+      else if (a === "l1" || a === "r1") p.step(a === "l1" ? -1 : 1);
+      else if (a === "left" || a === "right") {
+        const dir = a === "left" ? -1 : 1;
+        if (!p.move(dir)) p.step(dir);
+      } else if (a === "ok") p.ok();
+      else return false;
+      return true;
     }
 
     if (overlay === "launch") {
@@ -638,9 +672,11 @@ export function Console() {
           soundOn={soundOn}
           onSound={() => setSound(!soundOn)}
           onControlCenter={() => controlCenter(overlay !== "cc")}
-          hidden={overlay === "launch" || zenSince > 0}
+          hidden={overlay === "launch" || overlay === "show" || zenSince > 0}
         />
       )}
+
+      {screen === "home" && overlay === "show" && <Presentation controls={show} onClose={closeShow} />}
 
       {overlay === "launch" && launch && (
         <ProjectJourney
@@ -657,6 +693,7 @@ export function Console() {
         soundOn={soundOn}
         calm={calm}
         trophies={save.tro.length}
+        featureShow={user === "recrutador"}
         onAction={onControl}
       />
       <Toasts />

@@ -15,6 +15,8 @@ export type SaveData = {
   eggs?: string[];
   /** Casas da chave de acesso já preenchidas (índices). */
   dial?: number[];
+  /** Já abriu a apresentação (o Recrutador só a vê sozinha na primeira visita). */
+  presented?: boolean;
 };
 
 const KEY = "mm-port";
