@@ -1,6 +1,6 @@
 import { cacheLife } from "next/cache";
 import { LIVE } from "@/data/live";
-import type { Commit, ContributionDay, GitHub, RepoActivity } from "./types";
+import type { Commit, ContributionDay, GitHub, PrivateActivity, RepoActivity } from "./types";
 
 const API = "https://api.github.com";
 
@@ -79,6 +79,50 @@ async function getCalendar(user: string): Promise<GitHub["calendar"]> {
 }
 
 const DAY = 86_400_000;
+
+/**
+ * Contribuições privadas por dia, SÓ CONTAGENS: `restrictedContributionsCount` é o número de contribuições que
+ * quem consulta não pode ver (o token só enxerga repositórios públicos). A consulta não pede nenhum campo com
+ * nome, mensagem ou link de repositório. Um apelido por dia (d0..dN) numa consulta só (custa 1 ponto).
+ * Os períodos são dias inteiros em UTC: o GitHub arredonda `from`/`to` para o dia, e um período no fuso local
+ * pegaria dois dias.
+ * Qualquer resposta fora do esperado (erro, campo faltando, número estranho) vira null: o cartão não aparece.
+ */
+async function getPrivate(user: string, now: number): Promise<PrivateActivity | null> {
+  if (!process.env.GITHUB_TOKEN) return null;
+  const { windowDays, historyDays } = LIVE.github;
+  const utcDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  const days = Array.from({ length: historyDays }, (_, i) => utcDay(now - (historyDays - 1 - i) * DAY));
+  const fields = days
+    .map((d, i) => `d${i}: contributionsCollection(from: "${d}T00:00:00Z", to: "${d}T23:59:59Z") { restrictedContributionsCount }`)
+    .join("\n");
+
+  try {
+    const res = await fetch(`${API}/graphql`, {
+      method: "POST",
+      headers: { ...headers(), "Content-Type": "application/json" },
+      body: JSON.stringify({ query: `query($login: String!) { user(login: $login) { ${fields} } }`, variables: { login: user } }),
+    });
+    if (!res.ok) throw new Error(`GitHub GraphQL respondeu ${res.status}`);
+    const json = await res.json();
+    if (json.errors) throw new Error("GitHub GraphQL devolveu erros");
+    const u = json.data?.user;
+    const daily = days.map((_, i) => u?.[`d${i}`]?.restrictedContributionsCount);
+    // Checagem antes de exibir: só inteiros de 0 a 1000 por dia (nada além de números passa).
+    if (!daily.every((n): n is number => Number.isInteger(n) && n >= 0 && n <= 1000)) {
+      throw new Error("Contagem privada fora do esperado");
+    }
+    const last = daily.findLastIndex((n) => n > 0);
+    return {
+      inWindow: daily.slice(-windowDays).reduce((a, b) => a + b, 0),
+      lastDay: last >= 0 ? days[last] : null,
+      daily,
+    };
+  } catch (e) {
+    console.error("[github] contribuições privadas:", (e as Error).message);
+    return null;
+  }
+}
 
 /** "AAAA-MM-DD" no fuso do Mateus (o "hoje" do gráfico é o dia dele, não o do servidor). */
 const dayKey = new Intl.DateTimeFormat("en-CA", {
@@ -166,11 +210,13 @@ export async function getGitHub(): Promise<GitHub> {
   for (const r of repos) if (r.language) counts.set(r.language, (counts.get(r.language) ?? 0) + 1);
   const languages = [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
 
+  const [calendar, priv] = await Promise.all([getCalendar(user), getPrivate(user, now)]);
   return {
     user,
     url: `https://github.com/${user}`,
+    private: priv,
     activity,
     languages,
-    calendar: await getCalendar(user),
+    calendar,
   };
 }

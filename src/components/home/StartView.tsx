@@ -69,6 +69,7 @@ export function StartView({ news, newsSel, onNews, onOpenNews, github, active }:
         </div>
         {/* Só desenha com a aba à vista: o motor não fica rodando escondido. */}
         {active && item.kind === "repo" && <CommitChart key={`${item.id}-chart`} daily={item.repo.daily} />}
+        {active && item.kind === "private" && <CommitChart key={`${item.id}-chart`} daily={item.activity.daily} />}
       </div>
 
       <section className={styles.now} aria-label="Agora">
@@ -89,30 +90,46 @@ function tileColors(n: NewsItem) {
   return n.kind === "project" ? n.project.palette : tintPalette(n.color);
 }
 
+const PRIVATE_TITLE = "Projeto privado";
+
 function tileTitle(n: NewsItem) {
   if (n.kind === "project") return n.project.name;
   if (n.kind === "repo") return n.repo.repo;
+  if (n.kind === "private") return PRIVATE_TITLE;
   return NETWORK_NAMES[n.post.network];
 }
 
 function tileLabel(n: NewsItem) {
   if (n.kind === "project") return `${n.project.name}, projeto em destaque`;
   if (n.kind === "repo") return `${n.repo.repo}, ${commitsText(n.repo.commitsInWindow)} no GitHub`;
+  if (n.kind === "private") return `${PRIVATE_TITLE}, ${contributionsText(n.activity.inWindow)}`;
   return `Post no ${NETWORK_NAMES[n.post.network]}`;
 }
 
 function TileArt({ item }: { item: NewsItem }) {
   if (item.kind === "project") return <ProjectMark project={item.project} />;
   if (item.kind === "post") return <Icon name={item.post.network} />;
+  const count = item.kind === "repo" ? item.repo.commitsInWindow : item.activity.inWindow;
   return (
     <>
-      <Icon name="code" />
-      {item.repo.commitsInWindow > 0 && <span className={styles.badge}>{item.repo.commitsInWindow}</span>}
+      <Icon name={item.kind === "repo" ? "code" : "lock"} />
+      {count > 0 && <span className={styles.badge}>{count}</span>}
     </>
   );
 }
 
 const commitsText = (n: number) => (n === 1 ? "1 commit" : `${n} commits`);
+const contributionsText = (n: number) => (n === 1 ? "1 contribuição" : `${n} contribuições`);
+
+/** "hoje", "ontem", "há 3 dias" para um dia sem hora ("AAAA-MM-DD", em UTC, como o GitHub conta). */
+function daysAgo(day: string, nowMs: number) {
+  if (!nowMs) return "";
+  const today = new Date(nowMs).toISOString().slice(0, 10);
+  const d = Math.round((Date.parse(today) - Date.parse(day)) / 86_400_000);
+  if (d <= 0) return "hoje";
+  if (d === 1) return "ontem";
+  return `há ${d} dias`;
+}
 
 /** "há 2 h", "ontem"... ou "em 12 de nov." quando já virou data. */
 function when(iso: string, nowMs: number) {
@@ -162,10 +179,44 @@ function Spotlight({ item, nowMs, onOpen }: { item: NewsItem; nowMs: number; onO
         <a className={styles.commit} href={r.lastCommitUrl} target="_blank" rel="noopener">
           {r.lastMessage}
         </a>
+        {/* Repositório ligado a um projeto: ✕ abre a página do projeto; o GitHub vira o 2º botão. */}
         <div className="btns">
-          <a className="btn pri" href={r.url} target="_blank" rel="noopener">
-            <i>✕</i> Abrir no GitHub
-          </a>
+          {item.project ? (
+            <>
+              <button className="btn pri" onClick={onOpen}>
+                <i>✕</i> Ver projeto
+              </button>
+              <a className="btn gh" href={r.url} target="_blank" rel="noopener">
+                Abrir no GitHub
+              </a>
+            </>
+          ) : (
+            <a className="btn pri" href={r.url} target="_blank" rel="noopener">
+              <i>✕</i> Abrir no GitHub
+            </a>
+          )}
+        </div>
+      </>
+    );
+  }
+
+  if (item.kind === "private") {
+    // Só números: nada de nome, mensagem ou link do repositório. O botão leva ao perfil (onde o calendário
+    // também conta as contribuições privadas).
+    const a = item.activity;
+    return (
+      <>
+        <Meta label="GitHub" pill="Privado" />
+        <h2>{PRIVATE_TITLE}</h2>
+        <p>Trabalho em repositório privado: o código e os detalhes ficam fechados, só a contagem aparece.</p>
+        <p className={styles.stat}>
+          {contributionsText(a.inWindow)} em {LIVE.github.windowDays} dias
+          {a.lastDay && ` · última ${daysAgo(a.lastDay, nowMs)}`}
+        </p>
+        <div className="btns">
+          <button className="btn pri" onClick={onOpen}>
+            <i>✕</i> Ver perfil no GitHub
+          </button>
         </div>
       </>
     );

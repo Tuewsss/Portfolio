@@ -14,7 +14,8 @@ export type IconName =
   | "x"
   | "linkedin"
   | "instagram"
-  | "code";
+  | "code"
+  | "lock";
 
 const PATHS: Record<IconName, ReactNode> = {
   x: <path d="M5 4.5h4l10 15h-4zM19 4.5l-5.6 6.4M5 19.5l5.6-6.4" />,
@@ -33,6 +34,12 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   code: <path d="M8.5 7.5L4 12l4.5 4.5M15.5 7.5L20 12l-4.5 4.5M13.5 5.5l-3 13" />,
+  lock: (
+    <>
+      <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
+      <path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5M12 14.5v2.2" />
+    </>
+  ),
   pad: (
     <>
       <path d="M7.2 7h9.6a4.2 4.2 0 014.1 3.3l1 5a2.6 2.6 0 01-4.4 2.3L15.4 16H8.6l-2.1 1.6a2.6 2.6 0 01-4.4-2.3l1-5A4.2 4.2 0 017.2 7z" />

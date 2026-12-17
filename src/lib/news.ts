@@ -1,13 +1,28 @@
 import { POSTS, type Network, type Post } from "@/data/posts";
 import { PROJECTS, type Project } from "@/data/projects";
 import { SCENES, type Palette, type Theme } from "@/data/themes";
-import type { GitHub, RepoActivity } from "./live/types";
+import type { GitHub, PrivateActivity, RepoActivity } from "./live/types";
 
 /** Um cartão da fileira Novidades da tela Início. */
 export type NewsItem =
   | { kind: "project"; id: string; color: string; project: Project }
-  | { kind: "repo"; id: string; color: string; repo: RepoActivity }
+  /** `project`: o projeto do portfólio ligado a este repositório (pelo link em `Project.repo`). */
+  | { kind: "repo"; id: string; color: string; repo: RepoActivity; project?: Project }
+  /** Contribuições em repositórios privados: só números, sem nome nem link. */
+  | { kind: "private"; id: string; color: string; activity: PrivateActivity }
   | { kind: "post"; id: string; color: string; post: Post };
+
+/** Cor do cartão "Projeto privado". */
+const PRIVATE_COLOR = "#8b93a7";
+
+/** "github.com/Tuewsss/DiSpace/" → "github.com/tuewsss/dispace" (para comparar links). */
+const normalizeUrl = (url: string) => url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "").toLowerCase();
+
+/** Projeto do portfólio cujo `repo` aponta para este repositório (o projeto secreto nunca entra). */
+export function projectOfRepo(url: string): Project | undefined {
+  const key = normalizeUrl(url);
+  return PROJECTS.find((p) => !p.secret && p.repo && normalizeUrl(p.repo) === key);
+}
 
 /** Cores das linguagens (as mesmas do GitHub). */
 const LANGUAGE_COLORS: Record<string, string> = {
@@ -50,8 +65,18 @@ export function buildNews(github: GitHub | null): NewsItem[] {
         id: `repo-${repo.repo}`,
         color: (repo.language && LANGUAGE_COLORS[repo.language]) || "#2f6bff",
         repo,
+        project: projectOfRepo(repo.url),
       },
     })),
+    // Mesma regra dos repositórios: só aparece com contribuição na janela (dia sem hora: meio-dia UTC).
+    ...(github?.private && github.private.inWindow > 0 && github.private.lastDay
+      ? [
+          {
+            date: `${github.private.lastDay}T12:00:00.000Z`,
+            item: { kind: "private" as const, id: "private", color: PRIVATE_COLOR, activity: github.private },
+          },
+        ]
+      : []),
     ...POSTS.map((post) => ({
       // Data sem hora: meio-dia, para não virar "ontem" pelo fuso.
       date: new Date(`${post.date}T12:00:00`).toISOString(),

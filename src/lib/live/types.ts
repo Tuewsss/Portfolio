@@ -51,9 +51,24 @@ export type RepoActivity = {
   daily: number[];
 };
 
+/**
+ * Contribuições em repositórios PRIVADOS: só números. Nunca nome, mensagem ou link (a consulta nem pede).
+ * Os dias são em UTC (o GitHub arredonda o período para dias inteiros em UTC).
+ */
+export type PrivateActivity = {
+  /** Contribuições nos últimos `LIVE.github.windowDays` dias. */
+  inWindow: number;
+  /** "AAAA-MM-DD" do último dia com contribuição nos `historyDays` dias (null = nenhuma). */
+  lastDay: string | null;
+  /** Contribuições por dia: o primeiro é o mais antigo, o último é hoje. */
+  daily: number[];
+};
+
 export type GitHub = {
   user: string;
   url: string;
+  /** Só com GITHUB_TOKEN e com "Private contributions" ligado no perfil. Null se faltar ou a resposta não passar na checagem. */
+  private: PrivateActivity | null;
   /**
    * Repositórios com commit na janela, do mais recente para o mais antigo.
    * Se ninguém teve commit na janela, vem só o repositório mais recente (com commitsInWindow 0).

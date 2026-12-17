@@ -228,17 +228,30 @@ export function Console() {
     });
   }
 
-  /** ✕ no cartão: projeto abre a página dele; repositório e post abrem o link numa aba nova. */
+  /**
+   * ✕ no cartão: projeto (ou repositório ligado a um projeto) abre a página do projeto; repositório e post abrem
+   * o link numa aba nova; o cartão privado abre o perfil do GitHub (nunca o repositório).
+   */
   function openNews(i = nsel) {
     const item = news[i];
     if (!item) return;
-    if (item.kind === "project") {
+    const project = item.kind === "project" || item.kind === "repo" ? item.project : undefined;
+    if (project) {
       const tile = all("[data-news]")[i];
-      if (tile) launchProject(item.project, tile, "inicio");
+      if (tile) launchProject(project, tile, "inicio");
       return;
     }
+    const url =
+      item.kind === "repo"
+        ? item.repo.url
+        : item.kind === "post"
+          ? item.post.url
+          : github?.ok
+            ? github.data.url
+            : null;
+    if (!url) return;
     // Pelo controle, o navegador pode bloquear a aba nova (aperto de botão não conta como gesto do usuário).
-    window.open(item.kind === "repo" ? item.repo.url : item.post.url, "_blank", "noopener");
+    window.open(url, "_blank", "noopener");
     sfx.ok();
   }
 
