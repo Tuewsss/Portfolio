@@ -1,0 +1,439 @@
+/* Explore: linhas de cartões de vidro, como o Explore do console. */
+.explore {
+  display: grid;
+  gap: 44px;
+  padding: 0 clamp(20px, 5vw, 72px) 80px;
+}
+
+.row {
+  display: grid;
+  gap: 16px;
+}
+
+.rowTitle {
+  margin: 0;
+  font: 500 15px/1 var(--font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 210px;
+  padding: 22px 24px;
+  border-radius: 22px;
+  background: rgba(8, 12, 24, 0.55);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(22px);
+  overflow: hidden;
+  text-decoration: none;
+  transition:
+    transform 0.35s var(--ease),
+    border-color 0.35s var(--ease),
+    box-shadow 0.35s var(--ease);
+}
+
+a.card:hover,
+a.card:focus-visible {
+  transform: translateY(-3px) scale(1.015);
+  border-color: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+
+.wide {
+  grid-column: span 2;
+}
+
+@media (max-width: 640px) {
+  .wide {
+    grid-column: auto;
+  }
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin-bottom: 6px;
+}
+
+.big {
+  font: 300 56px/1 var(--font-title);
+  letter-spacing: -0.02em;
+}
+
+.line {
+  margin: 0;
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.line::first-letter {
+  text-transform: uppercase;
+}
+
+.sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--dim);
+}
+
+/* carregando / desligado */
+.skeleton {
+  flex: 1;
+  border-radius: 14px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.off {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: auto 0;
+  color: var(--dim);
+  font-size: 14px;
+}
+
+.offDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+
+/* ===== hora ===== */
+.clock {
+  background: linear-gradient(160deg, rgba(47, 107, 255, 0.28), rgba(8, 12, 24, 0.55) 70%);
+}
+
+.clock .big {
+  margin-top: auto;
+  font-size: 64px;
+}
+
+/* ===== clima ===== */
+.weather {
+  --sky1: rgba(47, 107, 255, 0.35);
+  --sky2: rgba(8, 12, 24, 0.55);
+  background: linear-gradient(170deg, var(--sky1), var(--sky2) 75%);
+}
+
+.sky_clear {
+  --sky1: rgba(255, 170, 60, 0.38);
+}
+.sky_partly {
+  --sky1: rgba(120, 170, 230, 0.38);
+}
+.sky_cloud,
+.sky_fog {
+  --sky1: rgba(150, 160, 180, 0.3);
+}
+.sky_rain {
+  --sky1: rgba(60, 110, 190, 0.4);
+}
+.sky_storm {
+  --sky1: rgba(110, 70, 170, 0.4);
+}
+.sky_snow {
+  --sky1: rgba(220, 235, 255, 0.3);
+}
+.night {
+  --sky1: rgba(40, 50, 120, 0.45);
+}
+
+.weatherTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-top: auto;
+}
+
+.sky {
+  width: 64px;
+  height: 64px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sun {
+  color: #ffc35a;
+  transform-origin: 20px 20px;
+  animation: spin 40s linear infinite;
+}
+
+.sun circle {
+  fill: #ffc35a;
+}
+
+.moon {
+  fill: #e9ecff;
+  stroke: none;
+}
+
+.cloudShape {
+  fill: rgba(240, 244, 255, 0.92);
+  stroke: none;
+}
+
+.drops {
+  color: #8cc4ff;
+  animation: drip 1.2s ease-in-out infinite;
+}
+
+.bolt {
+  color: #ffd54a;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes drip {
+  50% {
+    transform: translateY(2px);
+    opacity: 0.6;
+  }
+}
+
+/* ===== música ===== */
+.music {
+  background: linear-gradient(160deg, rgba(30, 215, 96, 0.22), rgba(8, 12, 24, 0.55) 70%);
+}
+
+.track {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-top: auto;
+}
+
+.cover {
+  width: 96px;
+  height: 96px;
+  flex: none;
+  border-radius: 12px;
+  object-fit: cover;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.trackText {
+  display: grid;
+  gap: 4px;
+}
+
+.trackTitle {
+  font: 500 19px/1.2 var(--font-title);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.eq {
+  display: inline-flex;
+  gap: 3px;
+  align-items: flex-end;
+  height: 14px;
+}
+
+.eq i {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: #1ed760;
+  animation: eq 0.9s ease-in-out infinite;
+}
+
+.eq i:nth-child(2) {
+  animation-delay: -0.3s;
+}
+.eq i:nth-child(3) {
+  animation-delay: -0.6s;
+}
+
+@keyframes eq {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.eq i {
+  transform-origin: bottom;
+}
+
+.progress {
+  height: 3px;
+  margin-top: 12px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  width: calc(var(--p) * 100%);
+  background: #1ed760;
+}
+
+/* ===== commits ===== */
+.commitList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+}
+
+/* subgrid: o nome do repositório ocupa a mesma largura em todas as linhas */
+.commitList li {
+  display: contents;
+}
+
+.commitList a {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  gap: 12px;
+  align-items: baseline;
+  padding: 9px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  text-decoration: none;
+}
+
+.commitList li:first-child > a {
+  border-top: 0;
+}
+
+.commitList a:hover .msg {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.repo {
+  justify-self: start;
+  font-size: 12px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--dim);
+}
+
+.msg {
+  font-size: 14px;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ===== atividade ===== */
+.stats {
+  display: flex;
+  gap: 18px;
+  font-size: 13px;
+  color: var(--dim);
+}
+
+.stats strong {
+  font: 400 24px/1 var(--font-title);
+  color: var(--ink);
+  margin-right: 4px;
+}
+
+.heat {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  gap: 3px;
+  margin-top: auto;
+}
+
+.heat i {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.heat i[data-l="1"] {
+  background: rgba(47, 107, 255, 0.35);
+}
+.heat i[data-l="2"] {
+  background: rgba(47, 107, 255, 0.6);
+}
+.heat i[data-l="3"] {
+  background: rgba(70, 130, 255, 0.85);
+}
+.heat i[data-l="4"] {
+  background: #7fb0ff;
+  box-shadow: 0 0 8px rgba(127, 176, 255, 0.6);
+}
+
+.langs {
+  list-style: none;
+  margin: auto 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.langs li {
+  display: grid;
+  grid-template-columns: 90px 1fr auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.bar {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  width: calc(var(--p) * 100%);
+  border-radius: 3px;
+  background: var(--blue);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sun,
+  .drops,
+  .eq i,
+  .skeleton {
+    animation: none;
+  }
+}
