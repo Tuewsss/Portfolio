@@ -10,6 +10,14 @@ export const PROFILE = {
   graduation: "Setembro de 2026",
   studyingNow: "Alura",
   tools: ["VS Code", "Figma", "Git e GitHub"],
+  /**
+   * Cartão "Trabalho atual" da tela Início.
+   * PROVISÓRIO: texto escrito pelo Claude, troque pelo seu.
+   */
+  work: {
+    title: "Construindo este portfólio",
+    text: "Desenvolvendo o console do portfólio em Next.js e estudando na Alura.",
+  },
 };
 
 /** Links de contato. Deixe vazio ("") o que não quiser mostrar. */

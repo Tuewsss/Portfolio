@@ -1,0 +1,58 @@
+.sky {
+  width: 64px;
+  height: 64px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sun {
+  color: #ffc35a;
+  transform-origin: 20px 20px;
+  animation: spin 40s linear infinite;
+}
+
+.sun circle {
+  fill: #ffc35a;
+}
+
+.moon {
+  fill: #e9ecff;
+  stroke: none;
+}
+
+.cloud {
+  fill: rgba(240, 244, 255, 0.92);
+  stroke: none;
+}
+
+.drops {
+  color: #8cc4ff;
+  animation: drip 1.2s ease-in-out infinite;
+}
+
+.bolt {
+  color: #ffd54a;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes drip {
+  50% {
+    transform: translateY(2px);
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sun,
+  .drops {
+    animation: none;
+  }
+}

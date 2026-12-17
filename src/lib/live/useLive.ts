@@ -9,11 +9,13 @@ export type LiveState<T> = Live<T> | null;
 /**
  * Busca uma rota ao vivo (/api/...) e repete a cada `everyMs`.
  * Pausa com a aba escondida e busca de novo quando ela volta.
+ * `url` null = parado (mantém o último dado), para só buscar quando a tela estiver à vista.
  */
-export function useLive<T>(url: string, everyMs: number): LiveState<T> {
+export function useLive<T>(url: string | null, everyMs: number): LiveState<T> {
   const [state, setState] = useState<LiveState<T>>(null);
 
   useEffect(() => {
+    if (!url) return;
     let alive = true;
     let timer = 0;
 
@@ -22,7 +24,8 @@ export function useLive<T>(url: string, everyMs: number): LiveState<T> {
       try {
         const res = await fetch(url, { cache: "no-store" });
         const json = (await res.json()) as Live<T>;
-        if (alive) setState(json);
+        // Uma atualização que falhou não apaga o último dado bom (a tela continua como estava).
+        if (alive) setState((s) => (json.ok || !s?.ok ? json : s));
       } catch {
         // Sem rede: mantém o último dado bom; só mostra erro se nunca carregou.
         if (alive) setState((s) => s ?? { ok: false, reason: "error" });

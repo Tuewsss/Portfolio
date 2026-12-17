@@ -5,7 +5,10 @@ import { FRAGMENTS } from "@/data/accessKey";
 import { PROJECTS, type Project } from "@/data/projects";
 import { SCENES, type Theme } from "@/data/themes";
 import { isLegendUnlocked } from "@/lib/accessKey";
+import type { GitHub } from "@/lib/live/types";
+import { useLive } from "@/lib/live/useLive";
 import { isReduced } from "@/lib/motion";
+import { buildNews, newsTheme } from "@/lib/news";
 import { sfx, unlockAudio } from "@/lib/sound";
 import { getSave, updateSave, useSave } from "@/lib/storage";
 import { pushToast } from "@/lib/toasts";
@@ -84,10 +87,12 @@ export function Console() {
   const save = useSave();
   const [screen, setScreen] = useState<Screen>("boot");
   const [user, setUser] = useState<UserId>("visitante");
-  const [view, setView] = useState<View>("projetos");
+  const [view, setView] = useState<View>("inicio");
   const [sel, setSel] = useState(0);
+  const [newsSel, setNewsSel] = useState(0);
   const [overlay, setOverlay] = useState<"launch" | "cc" | "dial" | null>(null);
-  const [launch, setLaunch] = useState<{ project: Project; from: DOMRect } | null>(null);
+  /** Projeto aberto: de onde veio o tile (animação) e de qual aba (para devolver o foco ao fechar). */
+  const [launch, setLaunch] = useState<{ project: Project; from: DOMRect; origin: View } | null>(null);
   const [calm, setCalm] = useState(false);
   const [zenSince, setZenSince] = useState(0);
   const [nudge, setNudge] = useState(0);
@@ -107,6 +112,12 @@ export function Console() {
   /** Projetos da página de apresentação (o secreto não entra na viagem). */
   const journeyProjects = useMemo(() => PROJECTS.filter((p) => !p.secret), []);
   const soundOn = save.snd !== false;
+
+  // Novidades da tela Início. A busca começa depois do boot (o boot só mostra dados locais).
+  const github = useLive<GitHub>(screen === "boot" ? null : "/api/github", 10 * 60000);
+  const news = useMemo(() => buildNews(github?.ok ? github.data : null), [github]);
+  /** Cartão selecionado, ajustado se a fileira encolher numa atualização. */
+  const nsel = Math.min(newsSel, news.length - 1);
 
   useEffect(() => {
     document.body.classList.toggle("calm", calm);
@@ -175,23 +186,93 @@ export function Console() {
     }
   }
 
-  function openProject(i = sel) {
-    const p = visibleProjects()[i];
-    const tile = all("[data-tile]")[i];
-    if (!p || p.secret || !tile) return;
-    setLaunch({ project: p, from: tile.getBoundingClientRect() });
+  function launchProject(p: Project, tile: HTMLElement, origin: View) {
+    setLaunch({ project: p, from: tile.getBoundingClientRect(), origin });
     setOverlay("launch");
     sfx.ok();
     unlock("open");
   }
 
+  function openProject(i = sel) {
+    const p = visibleProjects()[i];
+    const tile = all("[data-tile]")[i];
+    if (!p || p.secret || !tile) return;
+    launchProject(p, tile, "projetos");
+  }
+
   /** Fecha a página do projeto e seleciona, na home, o projeto em que a pessoa parou. */
   function closeProject(i = sel) {
+    const origin = launch?.origin;
     setOverlay(null);
     setLaunch(null);
     sfx.back();
+    if (origin === "inicio") {
+      requestAnimationFrame(() => all("[data-news]")[nsel]?.focus({ preventScroll: true }));
+      return;
+    }
     if (i !== sel) select(i, false);
     else requestAnimationFrame(() => all("[data-tile]")[i]?.focus({ preventScroll: true }));
+  }
+
+  // ===== tela Início =====
+
+  function selectNews(i: number, sound = true) {
+    i = Math.max(0, Math.min(news.length - 1, i));
+    setNewsSel(i);
+    if (sound && i !== nsel) sfx.move();
+    requestAnimationFrame(() => {
+      const tile = all("[data-news]")[i];
+      if (!tile) return;
+      tile.scrollIntoView({ inline: "nearest", block: "nearest", behavior: isReduced() ? "auto" : "smooth" });
+      if (lastInput.current !== "mouse") tile.focus({ preventScroll: true });
+    });
+  }
+
+  /** ✕ no cartão: projeto abre a página dele; repositório e post abrem o link numa aba nova. */
+  function openNews(i = nsel) {
+    const item = news[i];
+    if (!item) return;
+    if (item.kind === "project") {
+      const tile = all("[data-news]")[i];
+      if (tile) launchProject(item.project, tile, "inicio");
+      return;
+    }
+    // Pelo controle, o navegador pode bloquear a aba nova (aperto de botão não conta como gesto do usuário).
+    window.open(item.kind === "repo" ? item.repo.url : item.post.url, "_blank", "noopener");
+    sfx.ok();
+  }
+
+  function clickNews(i: number) {
+    lastInput.current = "mouse";
+    if (i !== nsel) selectNews(i);
+    else openNews(i);
+  }
+
+  /** Setas e ✕ na Início: fileira Novidades (selecionada) ou fileira Agora (foco do navegador). */
+  function actStart(a: Action): boolean {
+    const inNow = !!(document.activeElement as HTMLElement | null)?.closest?.("[data-now]");
+    if (inNow) {
+      if (a === "left" || a === "right") {
+        const card = cycleFocus("[data-now]", a === "left" ? -1 : 1, false);
+        card?.scrollIntoView({ inline: "nearest", block: "nearest", behavior: isReduced() ? "auto" : "smooth" });
+        sfx.move();
+        countNav();
+      } else if (a === "up") selectNews(nsel);
+      else if (a === "ok") (document.activeElement as HTMLElement).click();
+      else return a === "down";
+      return true;
+    }
+    if (a === "left" || a === "right") {
+      selectNews(nsel + (a === "left" ? -1 : 1));
+      countNav();
+    } else if (a === "down") {
+      const card = all("[data-now]")[0];
+      card?.focus({ preventScroll: true });
+      card?.scrollIntoView({ block: "nearest", behavior: isReduced() ? "auto" : "smooth" });
+      sfx.move();
+    } else if (a === "ok") openNews();
+    else return false;
+    return true;
   }
 
   function controlCenter(open: boolean, quiet = false) {
@@ -246,7 +327,8 @@ export function Console() {
     sfx.ok();
     setUser(u);
     setScreen("home");
-    const v: View = u === "recrutador" ? "perfil" : "projetos";
+    // O Recrutador cai no Perfil até existir o Modo espectador (Fase 4).
+    const v: View = u === "recrutador" ? "perfil" : "inicio";
     setView(v);
     visited.current.add(v);
     window.setTimeout(() => unlock("start"), 1400);
@@ -345,10 +427,12 @@ export function Console() {
       return true;
     }
     if (a === "back") {
-      if (view === "projetos") return false;
-      goView("projetos");
+      if (view === "inicio") return false;
+      goView("inicio");
       return true;
     }
+
+    if (view === "inicio") return actStart(a);
 
     if (view === "projetos") {
       if (a === "left") select(sel - 1);
@@ -386,6 +470,16 @@ export function Console() {
     if (overlay === "dial" && ev.key === "Backspace") return; // no discador, apaga (não fecha)
     const a = KEYMAP[ev.key];
     if (!a) return;
+
+    // Enter num cartão da Início: o que não está selecionado só seleciona; o selecionado abre.
+    if (a === "ok" && target.dataset?.news !== undefined && !zenSince) {
+      ev.preventDefault();
+      setInput("kbd");
+      const i = Number(target.dataset.news);
+      if (i !== nsel) selectNews(i);
+      else openNews(i);
+      return;
+    }
 
     // Enter/Espaço em um botão ou link comum: deixa o navegador clicar.
     const isTile = target.hasAttribute?.("data-tile");
@@ -436,6 +530,7 @@ export function Console() {
     // Controle: lê os botões a cada quadro e dispara só quando um botão é apertado.
     const held: Record<number, boolean> = {};
     let stickAt = 0;
+    let stickYAt = 0;
     let raf = 0;
     const poll = (t: number) => {
       raf = requestAnimationFrame(poll);
@@ -454,6 +549,14 @@ export function Console() {
           onPadButton(x < 0 ? "left" : "right");
         }
       } else stickAt = 0;
+      // ↑↓ pelo analógico (troca de fileira na Início), só quando ele está mais inclinado na vertical.
+      const y = pad.axes[1] ?? 0;
+      if (Math.abs(y) > 0.6 && Math.abs(y) > Math.abs(x)) {
+        if (t - stickYAt > 240) {
+          stickYAt = t;
+          onPadButton(y < 0 ? "up" : "down");
+        }
+      } else stickYAt = 0;
     };
     raf = requestAnimationFrame(poll);
 
@@ -468,7 +571,13 @@ export function Console() {
   // ===== tela =====
 
   const theme: Theme =
-    screen !== "home" ? SCENES.start : view === "projetos" ? (projects[sel] ?? projects[0]) : SCENES[view];
+    screen !== "home"
+      ? SCENES.start
+      : view === "inicio"
+        ? newsTheme(news[nsel])
+        : view === "projetos"
+          ? (projects[sel] ?? projects[0])
+          : SCENES[view];
 
   return (
     <>
@@ -496,6 +605,11 @@ export function Console() {
         <Home
           view={view}
           onView={(v) => goView(v)}
+          news={news}
+          newsSel={nsel}
+          onNews={clickNews}
+          onOpenNews={() => openNews()}
+          github={github}
           projects={projects}
           sel={sel}
           onTile={clickTile}

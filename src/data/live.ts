@@ -1,4 +1,4 @@
-// ====== EDITE AQUI: de onde vêm os dados "ao vivo" do Explore ======
+// ====== EDITE AQUI: de onde vêm os dados "ao vivo" da tela Início ======
 // As chaves (tokens) ficam no .env.local, nunca aqui. Veja o modelo na pasta de apoio.
 
 export const LIVE = {
@@ -12,9 +12,11 @@ export const LIVE = {
   /** GitHub: só repositórios públicos entram nos commits. */
   github: {
     user: "Tuewsss",
-    /** Quantos repositórios (os mais recentes) consultar para montar a lista de commits. */
-    repos: 3,
-    /** Quantos commits mostrar. */
-    commits: 6,
+    /** Máximo de repositórios consultados (os que receberam push mais recente). */
+    repos: 8,
+    /** Janela da fileira Novidades: repositório sem commit nestes dias não aparece. */
+    windowDays: 7,
+    /** Dias de histórico desenhados no destaque de cada repositório. */
+    historyDays: 30,
   },
 };

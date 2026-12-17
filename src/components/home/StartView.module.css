@@ -1,0 +1,392 @@
+/* Tela Início: a fileira usa os tiles da aba Projetos (ProjectsView.module.css); aqui ficam o resto e os detalhes. */
+
+/* tile "fantasma" enquanto o GitHub carrega */
+.ghost {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border-radius: 22px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+/* nº de commits na janela, no canto do tile do repositório */
+.badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font: 700 12px/1 var(--font-ui);
+  color: #05070d;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* ===== destaque ===== */
+.stage {
+  flex: 1;
+  min-height: 210px;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 max(4vw, 16px) 22px;
+}
+
+.spot {
+  max-width: 620px;
+}
+
+.spot > * {
+  animation: fadeup 0.7s var(--ease) both;
+}
+
+.spot > :nth-child(2) {
+  animation-delay: 0.05s;
+}
+
+.spot > :nth-child(3) {
+  animation-delay: 0.1s;
+}
+
+.spot > :nth-child(4) {
+  animation-delay: 0.15s;
+}
+
+.spot > :nth-child(5) {
+  animation-delay: 0.2s;
+}
+
+.spot h2 {
+  font: 400 clamp(36px, 4.6vw, 52px) / 1.05 var(--font-title);
+  margin: 0 0 14px;
+  text-wrap: balance;
+  letter-spacing: -0.01em;
+}
+
+.spot p {
+  margin: 0 0 14px;
+  color: var(--dim);
+  font-size: 17px;
+  max-width: 52ch;
+}
+
+.spot :global(.btns) {
+  margin-top: 22px;
+}
+
+.stat {
+  color: var(--ink) !important;
+}
+
+/* commits dos últimos 30 dias, em caracteres, à direita do destaque */
+.chart {
+  flex: none;
+  width: clamp(280px, 34vw, 520px);
+  height: 170px;
+  margin: 0 0 0 auto;
+  display: grid;
+  /* minmax(0, ...): o canvas não pode empurrar a linha (o tamanho dele vem da caixa, não o contrário) */
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 6px;
+  animation: fadeup 0.7s var(--ease) both;
+}
+
+.chart figcaption {
+  display: flex;
+  justify-content: space-between;
+  font: 12px/1 ui-monospace, "Cascadia Code", Consolas, monospace;
+  color: var(--faint);
+}
+
+/* mensagem do último commit, em fonte de código */
+.commit {
+  display: block;
+  max-width: 56ch;
+  font: 14px/1.5 ui-monospace, "Cascadia Code", Consolas, monospace;
+  color: var(--faint);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.commit::before {
+  content: "> ";
+  color: var(--ac);
+}
+
+.commit:hover {
+  color: var(--dim);
+}
+
+.quote {
+  margin: 0;
+  max-width: 34ch;
+  font: 400 clamp(24px, 2.8vw, 32px) / 1.25 var(--font-title);
+  text-wrap: pretty;
+}
+
+/* ===== fileira Agora ===== */
+.now {
+  flex: none;
+  padding: 0 max(4vw, 16px) 18px;
+}
+
+.nowTitle {
+  margin: 0 0 12px;
+  font: 600 13px/1 var(--font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.nowCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  max-width: 1180px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 132px;
+  padding: 16px 20px;
+  border-radius: 20px;
+  background: rgba(8, 12, 24, 0.55);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(22px);
+  overflow: hidden;
+  text-decoration: none;
+  transition:
+    transform 0.35s var(--ease),
+    border-color 0.35s var(--ease),
+    box-shadow 0.35s var(--ease);
+}
+
+.card:hover,
+.card:focus-visible {
+  outline: 0;
+  transform: translateY(-3px);
+  border-color: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+
+.card:focus-visible {
+  box-shadow:
+    0 0 0 3px #fff,
+    0 18px 50px rgba(0, 0, 0, 0.45);
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin-bottom: 4px;
+}
+
+.skeleton {
+  flex: 1;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+.off {
+  margin: auto 0;
+  color: var(--dim);
+  font-size: 14px;
+}
+
+/* música */
+.music {
+  background: linear-gradient(160deg, rgba(30, 215, 96, 0.16), rgba(8, 12, 24, 0.55) 70%);
+}
+
+.track {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-top: auto;
+}
+
+.cover {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  border-radius: 10px;
+  object-fit: cover;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+}
+
+.trackText {
+  display: grid;
+  gap: 2px;
+  font-size: 14px;
+  color: var(--dim);
+}
+
+.trackText strong {
+  font: 500 16px/1.2 var(--font-title);
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trackText span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trackText small {
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.progress {
+  height: 3px;
+  margin-top: 10px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  width: calc(var(--p) * 100%);
+  background: #1ed760;
+}
+
+/* trabalho atual */
+.work {
+  background: linear-gradient(160deg, rgba(47, 107, 255, 0.2), rgba(8, 12, 24, 0.55) 70%);
+}
+
+.workTitle {
+  margin-top: auto;
+  font: 500 18px/1.25 var(--font-title);
+}
+
+.workText {
+  margin: 0;
+  font-size: 14px;
+  color: var(--dim);
+  line-height: 1.45;
+}
+
+/* contribuições / linguagens */
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: auto 0 0;
+  font-size: 13px;
+  color: var(--dim);
+}
+
+.stats strong {
+  font: 400 26px/1 var(--font-title);
+  color: var(--ink);
+  margin-right: 4px;
+}
+
+/* calendário do ano em caracteres: 7 linhas (domingo em cima), a semana atual no canto direito */
+.calendar {
+  height: 63px;
+  margin: 2px 0 8px;
+}
+
+.langs {
+  margin: auto 0 0;
+  font: 500 16px/1.4 var(--font-title);
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes fadeup {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .ghost {
+    width: 68px;
+    height: 68px;
+    border-radius: 18px;
+  }
+  .badge {
+    top: 5px;
+    right: 5px;
+    min-width: 18px;
+    height: 18px;
+    font-size: 11px;
+  }
+  /* celular: o gráfico sobe para o espaço vazio acima do destaque */
+  .stage {
+    min-height: 0;
+    padding-bottom: 26px;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: stretch;
+    gap: 18px;
+  }
+  .chart {
+    order: -1;
+    width: 100%;
+    height: 110px;
+    margin: 0;
+  }
+  .spot p {
+    font-size: 15px;
+  }
+  /* cartões da Agora lado a lado, rolando para o lado */
+  .nowCards {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    margin: 0 calc(-1 * max(4vw, 16px));
+    padding: 4px max(4vw, 16px) 8px;
+  }
+  .nowCards::-webkit-scrollbar {
+    display: none;
+  }
+  .card {
+    flex: none;
+    width: 78%;
+    scroll-snap-align: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ghost,
+  .skeleton {
+    animation: none;
+  }
+  .spot > * {
+    animation: none;
+  }
+}

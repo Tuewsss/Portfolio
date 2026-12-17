@@ -144,6 +144,22 @@
   white-space: nowrap;
 }
 
+/* clima ao lado do relógio */
+.weather {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: -14px;
+  font: 300 20px/1 var(--font-title);
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.sky {
+  width: 26px;
+  height: 26px;
+}
+
 .clock small {
   margin-left: 5px;
   font-size: 0.6em;
@@ -252,9 +268,18 @@
     transform 0.6s var(--ease);
 }
 
-.projetos {
+.projetos,
+.inicio {
   display: flex;
   flex-direction: column;
+}
+
+/* tela baixa ou celular: a Início rola em vez de espremer o destaque */
+@media (max-height: 720px), (max-width: 760px) {
+  .inicio {
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
 }
 
 .ideias {
@@ -319,8 +344,10 @@
   .hideSm {
     display: none;
   }
+  /* 5 abas não cabem: a faixa rola para o lado e esmaece na borda para mostrar que tem mais */
   .tabs {
     gap: 16px;
+    mask-image: linear-gradient(90deg, #000 82%, transparent);
   }
   .tab {
     font-size: 15px;

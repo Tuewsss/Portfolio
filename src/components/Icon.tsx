@@ -1,9 +1,38 @@
 import type { ReactNode } from "react";
 import { MONO } from "./brandPaths";
 
-export type IconName = "chat" | "d20" | "logo" | "book" | "peak" | "cup" | "on" | "off" | "pad";
+export type IconName =
+  | "chat"
+  | "d20"
+  | "logo"
+  | "book"
+  | "peak"
+  | "cup"
+  | "on"
+  | "off"
+  | "pad"
+  | "x"
+  | "linkedin"
+  | "instagram"
+  | "code";
 
 const PATHS: Record<IconName, ReactNode> = {
+  x: <path d="M5 4.5h4l10 15h-4zM19 4.5l-5.6 6.4M5 19.5l5.6-6.4" />,
+  linkedin: (
+    <>
+      <rect x="3.5" y="3.5" width="17" height="17" rx="3.5" />
+      <path d="M8 10.5V16M12 16v-5.5M12 13a2.5 2.5 0 015 0v3" />
+      <path d="M8 7.6h.01" strokeWidth={2.6} />
+    </>
+  ),
+  instagram: (
+    <>
+      <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
+      <circle cx="12" cy="12" r="3.8" />
+      <path d="M16.9 7.1h.01" strokeWidth={2.6} />
+    </>
+  ),
+  code: <path d="M8.5 7.5L4 12l4.5 4.5M15.5 7.5L20 12l-4.5 4.5M13.5 5.5l-3 13" />,
   pad: (
     <>
       <path d="M7.2 7h9.6a4.2 4.2 0 014.1 3.3l1 5a2.6 2.6 0 01-4.4 2.3L15.4 16H8.6l-2.1 1.6a2.6 2.6 0 01-4.4-2.3l1-5A4.2 4.2 0 017.2 7z" />

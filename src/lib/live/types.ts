@@ -35,10 +35,30 @@ export type ContributionDay = {
   level: 0 | 1 | 2 | 3 | 4;
 };
 
+/** Um repositório público com atividade recente (um cartão da fileira Novidades). */
+export type RepoActivity = {
+  repo: string;
+  url: string;
+  description: string | null;
+  language: string | null;
+  /** Commits nos últimos `LIVE.github.windowDays` dias (0 = só entrou porque a semana ficou vazia). */
+  commitsInWindow: number;
+  /** ISO */
+  lastCommitAt: string;
+  lastMessage: string;
+  lastCommitUrl: string;
+  /** Commits por dia nos últimos `LIVE.github.historyDays` dias: o primeiro é o mais antigo, o último é hoje. */
+  daily: number[];
+};
+
 export type GitHub = {
   user: string;
   url: string;
-  commits: Commit[];
+  /**
+   * Repositórios com commit na janela, do mais recente para o mais antigo.
+   * Se ninguém teve commit na janela, vem só o repositório mais recente (com commitsInWindow 0).
+   */
+  activity: RepoActivity[];
   languages: { name: string; count: number }[];
   /** Só com GITHUB_TOKEN (o calendário vem da API GraphQL). */
   calendar: { total: number; streak: number; days: ContributionDay[] } | null;

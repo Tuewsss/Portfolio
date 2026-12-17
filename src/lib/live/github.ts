@@ -1,6 +1,6 @@
 import { cacheLife } from "next/cache";
 import { LIVE } from "@/data/live";
-import type { Commit, ContributionDay, GitHub } from "./types";
+import type { Commit, ContributionDay, GitHub, RepoActivity } from "./types";
 
 const API = "https://api.github.com";
 
@@ -15,11 +15,21 @@ function headers(): HeadersInit {
 
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(`${API}${path}`, { headers: headers() });
-  if (!res.ok) throw new Error(`GitHub respondeu ${res.status} em ${path}`);
+  if (!res.ok) throw Object.assign(new Error(`GitHub respondeu ${res.status} em ${path}`), { status: res.status });
   return res.json();
 }
 
-type Repo = { name: string; full_name: string; fork: boolean; private: boolean; language: string | null };
+type Repo = {
+  name: string;
+  full_name: string;
+  html_url: string;
+  description: string | null;
+  fork: boolean;
+  private: boolean;
+  language: string | null;
+  /** ISO */
+  pushed_at: string;
+};
 type RepoCommit = { sha: string; html_url: string; commit: { message: string; author: { date: string } } };
 
 const LEVELS: Record<string, ContributionDay["level"]> = {
@@ -68,33 +78,89 @@ async function getCalendar(user: string): Promise<GitHub["calendar"]> {
   return { total: cal.totalContributions, streak, days };
 }
 
-/** Commits recentes (só repositórios públicos), linguagens e calendário. Cache de 10 min no servidor. */
+const DAY = 86_400_000;
+
+/** "AAAA-MM-DD" no fuso do Mateus (o "hoje" do gráfico é o dia dele, não o do servidor). */
+const dayKey = new Intl.DateTimeFormat("en-CA", {
+  timeZone: LIVE.weather.timezone,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+}).format;
+
+/** Junta os commits de um repositório num cartão: contagem na janela, último commit e commits por dia. */
+function toActivity(r: Repo, list: Commit[], days: string[], windowDays: number): RepoActivity | null {
+  const last = list[0];
+  if (!last) return null;
+  const daily = days.map(() => 0);
+  for (const c of list) {
+    const i = days.indexOf(dayKey(new Date(c.date)));
+    if (i >= 0) daily[i]++;
+  }
+  return {
+    repo: r.name,
+    url: r.html_url,
+    description: r.description,
+    language: r.language,
+    commitsInWindow: daily.slice(-windowDays).reduce((a, b) => a + b, 0),
+    lastCommitAt: last.date,
+    lastMessage: last.message,
+    lastCommitUrl: last.url,
+    daily,
+  };
+}
+
+/** Atividade por repositório (só públicos), linguagens e calendário. Cache de 10 min no servidor. */
 export async function getGitHub(): Promise<GitHub> {
   "use cache";
   cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
 
-  const { user, repos: repoCount, commits: commitCount } = LIVE.github;
+  const { user, repos: repoCount, windowDays, historyDays } = LIVE.github;
+  const now = Date.now();
+  const since = new Date(now - historyDays * DAY).toISOString();
+  // Dias do gráfico, do mais antigo até hoje.
+  const days = Array.from({ length: historyDays }, (_, i) => dayKey(new Date(now - (historyDays - 1 - i) * DAY)));
 
   // /users/:user/repos só lista repositórios públicos, mesmo com token: nada privado vaza.
   const repos = (await get<Repo[]>(`/users/${user}/repos?sort=pushed&per_page=30`)).filter((r) => !r.fork && !r.private);
 
-  const lists = await Promise.all(
-    repos.slice(0, repoCount).map(async (r) => {
-      const list = await get<RepoCommit[]>(`/repos/${r.full_name}/commits?author=${user}&per_page=${commitCount}`).catch(
-        () => [] as RepoCommit[], // repositório vazio responde 409
-      );
-      return list.map<Commit>((c) => ({
-        repo: r.name,
-        message: c.commit.message.split("\n")[0],
-        url: c.html_url,
-        date: c.commit.author.date,
-      }));
-    }),
-  );
-  const commits = lists
-    .flat()
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, commitCount);
+  const commitsOf = async (r: Repo, query: string) => {
+    // Repositório vazio responde 409: conta como "sem commits". Qualquer outra falha (ex.: limite de 60 pedidos
+    // por hora sem token) derruba a resposta inteira, para um resultado incompleto não ficar 10 min no cache.
+    const list = await get<RepoCommit[]>(`/repos/${r.full_name}/commits?author=${user}&${query}`).catch((e) => {
+      if ((e as { status?: number }).status === 409) return [] as RepoCommit[];
+      throw e;
+    });
+    return list.map<Commit>((c) => ({
+      repo: r.name,
+      message: c.commit.message.split("\n")[0],
+      url: c.html_url,
+      date: c.commit.author.date,
+    }));
+  };
+
+  // Uma consulta por repositório que recebeu push no período (economiza o limite da API sem token: 60 por hora).
+  // Limite: 100 commits por repositório no período (acima disso, o gráfico conta só os 100 mais recentes).
+  // O repositório com o nome do usuário é o README do perfil, não um projeto: fica de fora.
+  const recent = repos.filter((r) => r.pushed_at >= since && r.name !== user).slice(0, repoCount);
+  const lists = await Promise.all(recent.map((r) => commitsOf(r, `since=${since}&per_page=100`)));
+
+  let activity = recent
+    .map((r, i) => toActivity(r, lists[i], days, windowDays))
+    .filter((a): a is RepoActivity => a !== null)
+    .sort((a, b) => b.lastCommitAt.localeCompare(a.lastCommitAt));
+
+  // A fileira nunca fica vazia: sem commit na janela, mostra o repositório mais recente ("última atualização há...").
+  if (!activity.some((a) => a.commitsInWindow > 0)) {
+    const latest = repos.find((r) => r.name !== user);
+    if (!activity.length && latest) {
+      const a = toActivity(latest, await commitsOf(latest, "per_page=1"), days, windowDays);
+      activity = a ? [a] : [];
+    }
+    activity = activity.slice(0, 1);
+  } else {
+    activity = activity.filter((a) => a.commitsInWindow > 0);
+  }
 
   const counts = new Map<string, number>();
   for (const r of repos) if (r.language) counts.set(r.language, (counts.get(r.language) ?? 0) + 1);
@@ -103,7 +169,7 @@ export async function getGitHub(): Promise<GitHub> {
   return {
     user,
     url: `https://github.com/${user}`,
-    commits,
+    activity,
     languages,
     calendar: await getCalendar(user),
   };

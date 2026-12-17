@@ -3,20 +3,25 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import type { Project } from "@/data/projects";
 import { cx } from "@/lib/cx";
+import type { Weather } from "@/lib/live/types";
+import { useLive } from "@/lib/live/useLive";
 import { brandVars } from "@/lib/theme";
 import { useMinute } from "@/lib/time";
 import { Icon } from "../Icon";
 import { Logo } from "../Logo";
+import { SkyIcon } from "../SkyIcon";
 import type { UserId } from "../Users";
 import { ContactView } from "./ContactView";
 import { IdeasView } from "./IdeasView";
 import { ProfileView } from "./ProfileView";
 import { ProjectsView, type ProjectsViewProps } from "./ProjectsView";
+import { StartView, type StartViewProps } from "./StartView";
 import styles from "./Home.module.css";
 
-export type View = "projetos" | "ideias" | "perfil" | "contato";
-export const VIEWS: View[] = ["projetos", "ideias", "perfil", "contato"];
+export type View = "inicio" | "projetos" | "ideias" | "perfil" | "contato";
+export const VIEWS: View[] = ["inicio", "projetos", "ideias", "perfil", "contato"];
 const VIEW_NAMES: Record<View, string> = {
+  inicio: "Início",
   projetos: "Projetos",
   ideias: "Ideias",
   perfil: "Perfil",
@@ -24,7 +29,8 @@ const VIEW_NAMES: Record<View, string> = {
 };
 
 
-type HomeProps = Omit<ProjectsViewProps, "project"> & {
+type HomeProps = Omit<ProjectsViewProps, "project"> &
+  Omit<StartViewProps, "active"> & {
   view: View;
   onView: (v: View) => void;
   projects: Project[];
@@ -60,6 +66,9 @@ export function Home(props: HomeProps) {
         </div>
       )}
 
+      <Section id="inicio" view={view}>
+        <StartView {...props} active={view === "inicio" && !hidden} />
+      </Section>
       <Section id="projetos" view={view}>
         <ProjectsView {...props} project={project} />
       </Section>
@@ -103,6 +112,8 @@ function TopBar({ view, onView, user, trophies, soundOn, onSound, onControlCente
   const clock = now ? now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
   // AM de manhã; PM à tarde e à noite.
   const period = now ? (now.getHours() < 12 ? "AM" : "PM") : "";
+  const weather = useLive<Weather>("/api/clima", 10 * 60000);
+  const w = weather?.ok ? weather.data : null;
 
   // A linha embaixo da aba ativa desliza até ela.
   useEffect(() => {
@@ -149,6 +160,16 @@ function TopBar({ view, onView, user, trophies, soundOn, onSound, onControlCente
         <button className={styles.me} onClick={onControlCenter} aria-label="Central de controle" data-cc-toggle>
           {user === "lenda" ? "★" : user[0].toUpperCase()}
         </button>
+        {w && (
+          <span
+            className={cx(styles.weather, styles.hideSm)}
+            title={`${w.label} · ${w.city}`}
+            aria-label={`${w.label}, ${w.temp} graus em ${w.city}`}
+          >
+            <SkyIcon kind={w.kind} day={w.isDay} className={styles.sky} />
+            {w.temp}°
+          </span>
+        )}
         <div className={styles.clock}>
           {clock}
           {period && <small>{period}</small>}
