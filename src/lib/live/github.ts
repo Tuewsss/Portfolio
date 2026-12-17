@@ -154,12 +154,17 @@ function toActivity(r: Repo, list: Commit[], days: string[], windowDays: number)
   };
 }
 
-/** Atividade por repositório (só públicos), linguagens e calendário. Cache de 10 min no servidor. */
+/**
+ * Atividade por repositório (só públicos), commits recentes, linguagens e calendário.
+ * Cache no servidor: 2,5 min com token (o céu mostra commit novo quase na hora; ~10 pedidos por atualização,
+ * longe do limite de 5.000 por hora). Sem token o limite é 60 por hora: fica em 10 min.
+ */
 export async function getGitHub(): Promise<GitHub> {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
+  if (process.env.GITHUB_TOKEN) cacheLife({ stale: 60, revalidate: 150, expire: 3600 });
+  else cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
 
-  const { user, repos: repoCount, windowDays, historyDays } = LIVE.github;
+  const { user, repos: repoCount, windowDays, historyDays, recentHours } = LIVE.github;
   const now = Date.now();
   const since = new Date(now - historyDays * DAY).toISOString();
   // Dias do gráfico, do mais antigo até hoje.
@@ -177,6 +182,7 @@ export async function getGitHub(): Promise<GitHub> {
     });
     return list.map<Commit>((c) => ({
       repo: r.name,
+      sha: c.sha,
       message: c.commit.message.split("\n")[0],
       url: c.html_url,
       date: c.commit.author.date,
@@ -188,6 +194,12 @@ export async function getGitHub(): Promise<GitHub> {
   // O repositório com o nome do usuário é o README do perfil, não um projeto: fica de fora.
   const recent = repos.filter((r) => r.pushed_at >= since && r.name !== user).slice(0, repoCount);
   const lists = await Promise.all(recent.map((r) => commitsOf(r, `since=${since}&per_page=100`)));
+
+  // Commits das últimas horas, de todos os repositórios: as estrelas cadentes (do mais antigo ao mais novo).
+  const recentFrom = new Date(now - recentHours * 3_600_000).toISOString();
+  const recentCommits = recent
+    .flatMap((r, i) => lists[i].filter((c) => c.date >= recentFrom).map((c) => ({ repo: r.name, repoUrl: r.html_url, sha: c.sha, at: c.date })))
+    .sort((a, b) => a.at.localeCompare(b.at));
 
   let activity = recent
     .map((r, i) => toActivity(r, lists[i], days, windowDays))
@@ -214,6 +226,7 @@ export async function getGitHub(): Promise<GitHub> {
   return {
     user,
     url: `https://github.com/${user}`,
+    recent: recentCommits,
     private: priv,
     activity,
     languages,

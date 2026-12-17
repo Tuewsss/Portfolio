@@ -22,6 +22,7 @@ export type Weather = {
 
 export type Commit = {
   repo: string;
+  sha: string;
   message: string;
   url: string;
   /** ISO */
@@ -64,9 +65,22 @@ export type PrivateActivity = {
   daily: number[];
 };
 
+/** Um commit recente: vira estrela cadente no céu da Início. */
+export type RecentCommit = {
+  repo: string;
+  /** Link do repositório (liga ao projeto do portfólio). */
+  repoUrl: string;
+  /** Identifica o commit: o navegador sabe se ele é novo. */
+  sha: string;
+  /** ISO */
+  at: string;
+};
+
 export type GitHub = {
   user: string;
   url: string;
+  /** Commits públicos das últimas `LIVE.github.recentHours` horas, do mais antigo para o mais novo. */
+  recent: RecentCommit[];
   /** Só com GITHUB_TOKEN e com "Private contributions" ligado no perfil. Null se faltar ou a resposta não passar na checagem. */
   private: PrivateActivity | null;
   /**

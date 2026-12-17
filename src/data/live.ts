@@ -18,5 +18,9 @@ export const LIVE = {
     windowDays: 7,
     /** Dias de histórico desenhados no destaque de cada repositório. */
     historyDays: 30,
+    /** Commits destas últimas horas viram estrelas cadentes ao abrir a Início. */
+    recentHours: 24,
+    /** De quanto em quanto tempo a tela procura commit novo (o servidor guarda a resposta por 2,5 min). */
+    pollMs: 150_000,
   },
 };

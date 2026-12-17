@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { FRAGMENTS } from "@/data/accessKey";
+import { LIVE } from "@/data/live";
 import { PROJECTS, type Project } from "@/data/projects";
 import { SCENES, type Theme } from "@/data/themes";
 import { isLegendUnlocked } from "@/lib/accessKey";
@@ -114,7 +115,7 @@ export function Console() {
   const soundOn = save.snd !== false;
 
   // Novidades da tela Início. A busca começa depois do boot (o boot só mostra dados locais).
-  const github = useLive<GitHub>(screen === "boot" ? null : "/api/github", 10 * 60000);
+  const github = useLive<GitHub>(screen === "boot" ? null : "/api/github", LIVE.github.pollMs);
   const news = useMemo(() => buildNews(github?.ok ? github.data : null), [github]);
   /** Cartão selecionado, ajustado se a fileira encolher numa atualização. */
   const nsel = Math.min(newsSel, news.length - 1);
