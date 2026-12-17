@@ -1,14 +1,17 @@
 "use client";
 
-import { useMemo, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
 import { LIVE } from "@/data/live";
-import { commitBars, contributionGrid } from "@/lib/ascii/charts";
+import { commitBars } from "@/lib/ascii/charts";
 import { NETWORK_NAMES } from "@/data/posts";
+import type { Scene } from "@/data/projects";
+import { SCENE_SIZE, paintScene } from "@/lib/pixelScenes";
 import { PROFILE } from "@/data/profile";
 import { cx } from "@/lib/cx";
-import type { GitHub, Spotify } from "@/lib/live/types";
+import type { GitHub, RecentCommit, Spotify, Weather } from "@/lib/live/types";
 import { timeAgo, useLive, type LiveState } from "@/lib/live/useLive";
-import { tintPalette, type NewsItem } from "@/lib/news";
+import { projectOfRepo, tintPalette, type NewsItem } from "@/lib/news";
+import { launchStar } from "@/lib/skyEvents";
 import { brandVars, tileBackground } from "@/lib/theme";
 import { useMinute } from "@/lib/time";
 import { AsciiField } from "../ascii/AsciiField";
@@ -27,15 +30,26 @@ export type StartViewProps = {
   github: LiveState<GitHub>;
   /** A aba está à vista (só então o Spotify é consultado). */
   active: boolean;
+  /** Clima atual (legenda do céu). */
+  weather: Weather | null;
 };
 
 /**
  * Tela Início, como a home do PS5: a fileira Novidades no topo, o cartão em foco vira o destaque grande
  * (e tinge o fundo, no Console) e, embaixo, a fileira Agora.
  */
-export function StartView({ news, newsSel, onNews, onOpenNews, github, active }: StartViewProps) {
+export function StartView({ news, newsSel, onNews, onOpenNews, github, active, weather }: StartViewProps) {
   const nowMs = useMinute() * 60000;
-  const item = news[newsSel] ?? news[0];
+  const item: NewsItem | undefined = news[newsSel] ?? news[0];
+  const recent = github?.ok ? github.data.recent : null;
+
+  // Trocar de cartão na fileira lança uma estrela no céu (só com a aba à vista; a primeira montagem não conta).
+  const shown = useRef<string | null>(null);
+  useEffect(() => {
+    if (!item || !active) return;
+    if (shown.current && shown.current !== item.id) launchStar();
+    shown.current = item.id;
+  }, [item, active]);
 
   return (
     <>
@@ -55,7 +69,7 @@ export function StartView({ news, newsSel, onNews, onOpenNews, github, active }:
               aria-current={i === newsSel ? "true" : undefined}
               onClick={() => onNews(i)}
             >
-              <TileArt item={n} />
+              <TileArt item={n} selected={i === newsSel} />
             </button>
             <span className={tiles.tl}>{tileTitle(n)}</span>
           </div>
@@ -63,13 +77,17 @@ export function StartView({ news, newsSel, onNews, onOpenNews, github, active }:
         {!github && <div className={styles.ghost} aria-label="Carregando novidades do GitHub" />}
       </div>
 
+      {/* Fileira vazia (GitHub carregando ou fora do ar): o palco fica vazio, sem destaque. */}
       <div className={styles.stage}>
-        <div className={styles.spot} key={item.id} aria-live="polite">
-          <Spotlight item={item} nowMs={nowMs} onOpen={onOpenNews} />
+        {item && (
+          <div className={styles.spot} key={item.id} aria-live="polite">
+            <Spotlight item={item} nowMs={nowMs} onOpen={onOpenNews} active={active} />
+          </div>
+        )}
+        <div className={styles.skyInfo}>
+          <CommitNotice recent={recent} nowMs={nowMs} />
+          <SkyCaption weather={weather} nowMs={nowMs} />
         </div>
-        {/* Só desenha com a aba à vista: o motor não fica rodando escondido. */}
-        {active && item.kind === "repo" && <CommitChart key={`${item.id}-chart`} daily={item.repo.daily} />}
-        {active && item.kind === "private" && <CommitChart key={`${item.id}-chart`} daily={item.activity.daily} />}
       </div>
 
       <section className={styles.now} aria-label="Agora">
@@ -77,7 +95,7 @@ export function StartView({ news, newsSel, onNews, onOpenNews, github, active }:
         <div className={styles.nowCards}>
           <SpotifyCard active={active} nowMs={nowMs} />
           <WorkCard />
-          <CodeCard state={github} active={active} />
+          <CodeCard state={github} />
         </div>
       </section>
     </>
@@ -106,16 +124,37 @@ function tileLabel(n: NewsItem) {
   return `Post no ${NETWORK_NAMES[n.post.network]}`;
 }
 
-function TileArt({ item }: { item: NewsItem }) {
+/**
+ * Arte do cartão. Repositório ligado a um projeto com cena: a cena em pixel do projeto. O número no canto
+ * vira "39 commits" no cartão selecionado.
+ */
+function TileArt({ item, selected }: { item: NewsItem; selected: boolean }) {
   if (item.kind === "project") return <ProjectMark project={item.project} />;
   if (item.kind === "post") return <Icon name={item.post.network} />;
   const count = item.kind === "repo" ? item.repo.commitsInWindow : item.activity.inWindow;
+  const scene = item.kind === "repo" ? item.project?.scene : undefined;
+  const unit = item.kind === "repo" ? (count === 1 ? "commit" : "commits") : count === 1 ? "contribuição" : "contribuições";
   return (
     <>
-      <Icon name={item.kind === "repo" ? "code" : "lock"} />
-      {count > 0 && <span className={styles.badge}>{count}</span>}
+      {scene ? <PixelScene scene={scene} /> : <Icon name={item.kind === "repo" ? "code" : "lock"} />}
+      {count > 0 && (
+        <span className={styles.badge}>
+          {count}
+          {selected && ` ${unit}`}
+        </span>
+      )}
     </>
   );
+}
+
+/** Cena em pixel do projeto (40×40, desenhada uma vez; o CSS amplia sem suavizar). */
+function PixelScene({ scene }: { scene: Scene }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = ref.current?.getContext("2d");
+    if (ctx) paintScene(ctx, scene);
+  }, [scene]);
+  return <canvas ref={ref} className={styles.scene} width={SCENE_SIZE} height={SCENE_SIZE} aria-hidden="true" />;
 }
 
 const commitsText = (n: number) => (n === 1 ? "1 commit" : `${n} commits`);
@@ -140,7 +179,18 @@ function when(iso: string, nowMs: number) {
 
 // ===== destaque =====
 
-function Spotlight({ item, nowMs, onOpen }: { item: NewsItem; nowMs: number; onOpen: () => void }) {
+function Spotlight({
+  item,
+  nowMs,
+  onOpen,
+  active,
+}: {
+  item: NewsItem;
+  nowMs: number;
+  onOpen: () => void;
+  /** Só desenha o pulso com a aba à vista: o motor não fica rodando escondido. */
+  active: boolean;
+}) {
   if (item.kind === "project") {
     const p = item.project;
     const code = codeLink(p);
@@ -170,15 +220,21 @@ function Spotlight({ item, nowMs, onOpen }: { item: NewsItem; nowMs: number; onO
       <>
         <Meta label="GitHub" pill={r.language} />
         <h2>{r.repo}</h2>
-        {r.description && <p>{r.description}</p>}
-        <p className={styles.stat}>
-          {r.commitsInWindow > 0
-            ? `${commitsText(r.commitsInWindow)} em ${LIVE.github.windowDays} dias · último ${last}`
-            : `Última atualização ${last}`}
-        </p>
-        <a className={styles.commit} href={r.lastCommitUrl} target="_blank" rel="noopener">
-          {r.lastMessage}
-        </a>
+        {/* Descrição em português do projeto ligado; a do GitHub fica de reserva. */}
+        {(item.project?.desc ?? r.description) && <p>{item.project?.desc ?? r.description}</p>}
+        <Pulse
+          stat={
+            r.commitsInWindow > 0
+              ? `${commitsText(r.commitsInWindow)} em ${LIVE.github.windowDays} dias · último ${last}`
+              : `Última atualização ${last}`
+          }
+          daily={r.daily}
+          active={active}
+        >
+          <a className={styles.commit} href={r.lastCommitUrl} target="_blank" rel="noopener">
+            {r.lastMessage}
+          </a>
+        </Pulse>
         {/* Repositório ligado a um projeto: ✕ abre a página do projeto; o GitHub vira o 2º botão. */}
         <div className="btns">
           {item.project ? (
@@ -209,10 +265,11 @@ function Spotlight({ item, nowMs, onOpen }: { item: NewsItem; nowMs: number; onO
         <Meta label="GitHub" pill="Privado" />
         <h2>{PRIVATE_TITLE}</h2>
         <p>Trabalho em repositório privado: o código e os detalhes ficam fechados, só a contagem aparece.</p>
-        <p className={styles.stat}>
-          {contributionsText(a.inWindow)} em {LIVE.github.windowDays} dias
-          {a.lastDay && ` · última ${daysAgo(a.lastDay, nowMs)}`}
-        </p>
+        <Pulse
+          stat={`${contributionsText(a.inWindow)} em ${LIVE.github.windowDays} dias${a.lastDay ? ` · última ${daysAgo(a.lastDay, nowMs)}` : ""}`}
+          daily={a.daily}
+          active={active}
+        />
         <div className="btns">
           <button className="btn pri" onClick={onOpen}>
             <i>✕</i> Ver perfil no GitHub
@@ -238,17 +295,55 @@ function Spotlight({ item, nowMs, onOpen }: { item: NewsItem; nowMs: number; onO
   );
 }
 
-/** Commits por dia do repositório em foco, em caracteres azuis (entram decodificando a cada troca). */
-function CommitChart({ daily }: { daily: number[] }) {
+/**
+ * Painel escuro com os números do cartão em foco e o pulso: commits por dia em caracteres azuis
+ * (entram decodificando a cada troca, porque o destaque é remontado).
+ */
+function Pulse({ stat, daily, active, children }: { stat: string; daily: number[]; active: boolean; children?: ReactNode }) {
   const shape = useMemo(() => commitBars(daily), [daily]);
   return (
-    <figure className={styles.chart}>
-      <AsciiField shape={shape} cell={9} decode={700} radius={110} force={14} />
-      <figcaption>
-        <span>{daily.length} dias atrás</span>
-        <span>hoje</span>
-      </figcaption>
-    </figure>
+    <div className={styles.pulse}>
+      <div className={styles.pulseHead}>
+        <span className={styles.stat}>{stat}</span>
+        <span className={styles.pulseLabel}>pulso · {daily.length} dias</span>
+      </div>
+      <div className={styles.chart} aria-hidden="true">
+        {active && <AsciiField shape={shape} cell={9} decode={700} radius={90} force={10} />}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Último commit das 24 h ("> novo commit · Portfolio · há 2 h"), acima da legenda do céu. Quando chega um
+ * commit novo, o aviso entra de novo (a key é o commit) junto com a estrela no céu.
+ */
+function CommitNotice({ recent, nowMs }: { recent: RecentCommit[] | null; nowMs: number }) {
+  const latest = recent?.at(-1);
+  if (!latest || !nowMs || nowMs - Date.parse(latest.at) > LIVE.github.recentHours * 3_600_000) return null;
+  const name = projectOfRepo(latest.repoUrl)?.name ?? latest.repo;
+  return (
+    <p className={styles.notice} key={latest.sha} role="status">
+      &gt; novo commit · {name} · {timeAgo(latest.at, nowMs)}
+    </p>
+  );
+}
+
+/** Legenda do céu: de onde ele é e a hora de lá (o céu mostra a cidade do Mateus, não a do visitante). */
+function SkyCaption({ weather, nowMs }: { weather: Weather | null; nowMs: number }) {
+  if (!nowMs) return null;
+  const time = new Date(nowMs).toLocaleTimeString("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: LIVE.weather.timezone,
+  });
+  const city = LIVE.weather.city.split(",")[0];
+  return (
+    <p className={styles.caption}>
+      céu agora em {city} · {time}
+      {weather && ` · ${weather.label.toLowerCase()}`}
+    </p>
   );
 }
 
@@ -269,18 +364,29 @@ function NowCard({
   label,
   href,
   className,
+  aside,
   children,
 }: {
   label: string;
   href?: string;
   className?: string;
+  /** Imagem à esquerda (capa da música): o rótulo e o texto vão para a coluna ao lado. */
+  aside?: ReactNode;
   children: ReactNode;
 }) {
-  const body = (
+  const text = (
     <>
       <span className={styles.label}>{label}</span>
       {children}
     </>
+  );
+  const body = aside ? (
+    <div className={styles.withAside}>
+      {aside}
+      <div className={styles.asideText}>{text}</div>
+    </div>
+  ) : (
+    text
   );
   const cls = cx(styles.card, className);
   return href ? (
@@ -294,15 +400,14 @@ function NowCard({
   );
 }
 
-/** Carregando, ou a fonte falhou / não foi configurada. */
-function Fallback<T>({ state, what }: { state: LiveState<T>; what: string }) {
-  if (!state) return <div className={styles.skeleton} aria-label="Carregando" />;
-  if (state.ok) return null;
-  return <p className={styles.off}>{state.reason === "config" ? `${what} ainda não conectado` : `${what} fora do ar agora`}</p>;
+/** Enquanto a fonte carrega. Se ela falhar (ou faltar a chave), o cartão some: a tela principal nunca diz "fora do ar". */
+function Loading() {
+  return <div className={styles.skeleton} aria-label="Carregando" />;
 }
 
 function SpotifyCard({ active, nowMs }: { active: boolean; nowMs: number }) {
   const state = useLive<Spotify>(active ? "/api/spotify" : null, 30000);
+  if (state && !state.ok) return null;
   const s = state?.ok ? state.data : null;
   const track = s?.track ?? null;
   return (
@@ -310,22 +415,24 @@ function SpotifyCard({ active, nowMs }: { active: boolean; nowMs: number }) {
       label={s?.playing ? "Tocando agora" : track ? "Ouvido por último" : "Música"}
       href={track?.url}
       className={styles.music}
+      aside={
+        track?.image ? (
+          // Capa vinda do Spotify: <img> simples, sem otimizar (domínio externo).
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className={styles.cover} src={track.image} alt={`Capa de ${track.album}`} />
+        ) : undefined
+      }
     >
-      <Fallback state={state} what="Spotify" />
+      {!state && <Loading />}
       {s && !track && <p className={styles.off}>Nada tocando por aqui</p>}
       {s && track && (
-        <div className={styles.track}>
-          {track.image && (
-            // Capa vinda do Spotify: <img> simples, sem otimizar (domínio externo).
-            // eslint-disable-next-line @next/next/no-img-element
-            <img className={styles.cover} src={track.image} alt={`Capa de ${track.album}`} />
-          )}
-          <div className={styles.trackText}>
-            <strong>{track.title}</strong>
-            <span>{track.artists}</span>
-            {!s.playing && s.playedAt && nowMs > 0 && <small>{timeAgo(s.playedAt, nowMs)}</small>}
-          </div>
-        </div>
+        <>
+          <strong className={styles.cardTitle}>{track.title}</strong>
+          <span className={styles.cardText}>
+            {track.artists}
+            {!s.playing && s.playedAt && nowMs > 0 && ` · ${timeAgo(s.playedAt, nowMs)}`}
+          </span>
+        </>
       )}
       {s?.playing && (
         <div className={styles.progress}>
@@ -338,26 +445,20 @@ function SpotifyCard({ active, nowMs }: { active: boolean; nowMs: number }) {
 
 function WorkCard() {
   return (
-    <NowCard label="Trabalho atual" className={styles.work}>
-      <strong className={styles.workTitle}>{PROFILE.work.title}</strong>
-      <p className={styles.workText}>{PROFILE.work.text}</p>
+    <NowCard label="Trabalho atual">
+      <strong className={styles.cardTitle}>{PROFILE.work.title}</strong>
+      <span className={styles.cardText}>{PROFILE.work.text}</span>
     </NowCard>
   );
 }
 
-function CodeCard({ state, active }: { state: LiveState<GitHub>; active: boolean }) {
+function CodeCard({ state }: { state: LiveState<GitHub> }) {
+  if (state && !state.ok) return null;
   const g = state?.ok ? state.data : null;
   const cal = g?.calendar;
-  const days = cal?.days;
-  const shape = useMemo(() => (days ? contributionGrid(days) : null), [days]);
   return (
-    <NowCard label={g && !cal ? "Linguagens" : "Contribuições"} href={g?.url} className={styles.code}>
-      <Fallback state={state} what="GitHub" />
-      {active && shape && (
-        <div className={styles.calendar}>
-          <AsciiField shape={shape} rows={7} decode={600} radius={60} force={6} glow={0.5} />
-        </div>
-      )}
+    <NowCard label={g && !cal ? "Linguagens" : "Contribuições"} href={g?.url}>
+      {!state && <Loading />}
       {cal && (
         <p className={styles.stats}>
           <span>
@@ -368,6 +469,7 @@ function CodeCard({ state, active }: { state: LiveState<GitHub>; active: boolean
           </span>
         </p>
       )}
+      {cal && <span className={styles.cardText}>Cada contribuição é uma estrela do céu.</span>}
       {g && !cal && <p className={styles.langs}>{g.languages.slice(0, 4).map((l) => l.name).join(" · ")}</p>}
     </NowCard>
   );

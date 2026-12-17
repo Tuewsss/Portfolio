@@ -274,12 +274,21 @@
   flex-direction: column;
 }
 
-/* tela baixa ou celular: a Início rola em vez de espremer o destaque */
-@media (max-height: 720px), (max-width: 760px) {
-  .inicio {
-    overflow-y: auto;
-    overflow-x: hidden;
-  }
+/*
+ * A Início rola quando não cabe (tela baixa ou celular), em vez de o destaque subir por trás da fileira.
+ * Começa 40px mais alto, com 40px de recheio: a margem negativa da fileira (folga do brilho do tile)
+ * fica dentro da área que rola e o brilho não é cortado.
+ */
+.inicio {
+  top: 36px;
+  padding-top: 40px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+
+.inicio::-webkit-scrollbar {
+  display: none;
 }
 
 .ideias {
@@ -339,6 +348,9 @@
   .view {
     top: 64px;
     bottom: 0;
+  }
+  .inicio {
+    top: 24px;
   }
   .foot,
   .hideSm {

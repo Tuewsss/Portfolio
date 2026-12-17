@@ -49,25 +49,33 @@ export const NETWORK_COLORS: Record<Network, string> = {
   instagram: "#e1306c",
 };
 
-/** Projeto do 1º cartão (fixo): o primeiro que não é secreto. */
-export const FEATURED = PROJECTS.find((p) => !p.secret) ?? PROJECTS[0];
+/**
+ * Projeto fixo no 1º cartão da Início (id de `PROJECTS`). `null` = nenhum: a fileira só tem novidades.
+ * Desligado em 17/12 (a HAdvisory não fazia sentido ali); voltar a usar quando um projeto tiver novidade.
+ */
+const FEATURED_ID: string | null = null;
+const FEATURED = PROJECTS.find((p) => p.id === FEATURED_ID && !p.secret);
 
 /**
- * Cartões da fileira: o projeto em destaque primeiro (fixo) e depois repositórios e posts misturados,
+ * Cartões da fileira: o projeto em destaque primeiro (se houver) e depois repositórios e posts misturados,
  * do mais recente para o mais antigo.
  */
 export function buildNews(github: GitHub | null): NewsItem[] {
   const dated: { date: string; item: NewsItem }[] = [
-    ...(github?.activity ?? []).map((repo) => ({
-      date: repo.lastCommitAt,
-      item: {
-        kind: "repo" as const,
-        id: `repo-${repo.repo}`,
-        color: (repo.language && LANGUAGE_COLORS[repo.language]) || "#2f6bff",
-        repo,
-        project: projectOfRepo(repo.url),
-      },
-    })),
+    ...(github?.activity ?? []).map((repo) => {
+      const project = projectOfRepo(repo.url);
+      return {
+        date: repo.lastCommitAt,
+        item: {
+          kind: "repo" as const,
+          id: `repo-${repo.repo}`,
+          // Repositório ligado a um projeto ganha a cor da marca dele; os outros, a cor da linguagem.
+          color: project?.brand?.primary ?? ((repo.language && LANGUAGE_COLORS[repo.language]) || "#2f6bff"),
+          repo,
+          project,
+        },
+      };
+    }),
     // Mesma regra dos repositórios: só aparece com contribuição na janela (dia sem hora: meio-dia UTC).
     ...(github?.private && github.private.inWindow > 0 && github.private.lastDay
       ? [
@@ -85,13 +93,15 @@ export function buildNews(github: GitHub | null): NewsItem[] {
   ];
   dated.sort((a, b) => b.date.localeCompare(a.date));
 
+  const items = dated.map((d) => d.item);
+  if (!FEATURED) return items;
   const featured: NewsItem = {
     kind: "project",
     id: `project-${FEATURED.id}`,
     color: FEATURED.brand?.primary ?? FEATURED.accent,
     project: FEATURED,
   };
-  return [featured, ...dated.map((d) => d.item)];
+  return [featured, ...items];
 }
 
 /** Quanto da cor do cartão entra em cada faixa do fundo (céu alto, meio, horizonte, chão perto, longe). */

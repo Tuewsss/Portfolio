@@ -3,8 +3,9 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import type { Project } from "@/data/projects";
 import { cx } from "@/lib/cx";
-import type { Weather } from "@/lib/live/types";
+import type { RecentCommit, Weather } from "@/lib/live/types";
 import { useLive } from "@/lib/live/useLive";
+import { launchStar } from "@/lib/skyEvents";
 import { brandVars } from "@/lib/theme";
 import { useMinute } from "@/lib/time";
 import { Icon } from "../Icon";
@@ -13,6 +14,7 @@ import { SkyIcon } from "../SkyIcon";
 import type { UserId } from "../Users";
 import { ContactView } from "./ContactView";
 import { IdeasView } from "./IdeasView";
+import { LiveSky } from "./LiveSky";
 import { ProfileView } from "./ProfileView";
 import { ProjectsView, type ProjectsViewProps } from "./ProjectsView";
 import { StartView, type StartViewProps } from "./StartView";
@@ -30,7 +32,7 @@ const VIEW_NAMES: Record<View, string> = {
 
 
 type HomeProps = Omit<ProjectsViewProps, "project"> &
-  Omit<StartViewProps, "active"> & {
+  Omit<StartViewProps, "active" | "weather"> & {
   view: View;
   onView: (v: View) => void;
   projects: Project[];
@@ -46,10 +48,22 @@ type HomeProps = Omit<ProjectsViewProps, "project"> &
 export function Home(props: HomeProps) {
   const { view, projects, sel, hidden } = props;
   const project = projects[sel] ?? projects[0];
+  // Um pedido só para a barra de cima, o céu e a legenda da Início.
+  const weatherState = useLive<Weather>("/api/clima", 10 * 60000);
+  const weather = weatherState?.ok ? weatherState.data : null;
+  const startOn = view === "inicio" && !hidden;
+  const gh = props.github?.ok ? props.github.data : null;
+  useNewCommitStars(gh?.recent);
 
   return (
     <main className={cx(styles.home, hidden && styles.hidden)} aria-label="Portfólio">
-      <TopBar {...props} />
+      <LiveSky
+        active={startOn}
+        weather={weather}
+        starCount={gh?.calendar?.total ?? null}
+        recent={gh?.recent ?? null}
+      />
+      <TopBar {...props} weather={weather} />
 
       {view === "projetos" && !project.solid && (
         <div
@@ -67,7 +81,7 @@ export function Home(props: HomeProps) {
       )}
 
       <Section id="inicio" view={view}>
-        <StartView {...props} active={view === "inicio" && !hidden} />
+        <StartView {...props} active={startOn} weather={weather} />
       </Section>
       <Section id="projetos" view={view}>
         <ProjectsView {...props} project={project} />
@@ -91,6 +105,26 @@ export function Home(props: HomeProps) {
   );
 }
 
+/**
+ * Commit novo (chegou numa atualização do GitHub e não estava na anterior) vira uma estrela cadente.
+ * A primeira resposta só marca o que já existe: a chuva da abertura é do LiveSky.
+ */
+function useNewCommitStars(recent: RecentCommit[] | undefined) {
+  const seen = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (!recent) return;
+    if (!seen.current) {
+      seen.current = new Set(recent.map((c) => c.sha));
+      return;
+    }
+    for (const c of recent) {
+      if (seen.current.has(c.sha)) continue;
+      seen.current.add(c.sha);
+      launchStar();
+    }
+  }, [recent]);
+}
+
 function Section({ id, view, scroll, children }: { id: View; view: View; scroll?: boolean; children: ReactNode }) {
   const on = id === view;
   return (
@@ -104,7 +138,16 @@ function Section({ id, view, scroll, children }: { id: View; view: View; scroll?
   );
 }
 
-function TopBar({ view, onView, user, trophies, soundOn, onSound, onControlCenter }: HomeProps) {
+function TopBar({
+  view,
+  onView,
+  user,
+  trophies,
+  soundOn,
+  onSound,
+  onControlCenter,
+  weather: w,
+}: HomeProps & { weather: Weather | null }) {
   const navRef = useRef<HTMLElement>(null);
   const indRef = useRef<HTMLSpanElement>(null);
   const minute = useMinute();
@@ -112,8 +155,6 @@ function TopBar({ view, onView, user, trophies, soundOn, onSound, onControlCente
   const clock = now ? now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
   // AM de manhã; PM à tarde e à noite.
   const period = now ? (now.getHours() < 12 ? "AM" : "PM") : "";
-  const weather = useLive<Weather>("/api/clima", 10 * 60000);
-  const w = weather?.ok ? weather.data : null;
 
   // A linha embaixo da aba ativa desliza até ela.
   useEffect(() => {
