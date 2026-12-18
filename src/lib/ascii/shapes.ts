@@ -1,4 +1,6 @@
-import { CELL_ASPECT, drawCube } from "./sample";
+import type { SceneKind } from "@/data/projects";
+import { seeded } from "./dither";
+import { CELL_ASPECT, drawCube, type ShapeDrawer } from "./sample";
 
 // Desenhos para o motor de caracteres, feitos só com linhas e círculos do canvas (sem imagens).
 // Tons de cinza: quanto mais claro, mais "aceso" o caractere.
@@ -152,3 +154,135 @@ export function drawProfilesScene(ctx: CanvasRenderingContext2D, cols: number, r
   ctx.globalAlpha = 0.65;
   drawCube(ctx, cols, rows, { size: 0.56, x: 0.87, y: 0.34 });
 }
+
+// ===== desenhos dos projetos (cena de cada projeto na apresentação) =====
+// Os mesmos conceitos das cenas em pixel dos cartões (lib/pixelScenes.ts), agora em caracteres.
+// Cada um recebe o centro (x, y) e o raio `s` (unidades quadradas) e cabe num quadrado de lado 2·s.
+
+/** Quanto do lado menor da área o desenho ocupa (a área do AsciiField sobra 15% em cada lado). */
+const ART_FILL = 0.95 / 1.3;
+
+/** Galáxia de dois braços com o núcleo aceso e algumas estrelas soltas (Portfolio). */
+function drawGalaxy(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  const core = ctx.createRadialGradient(x, y, 0, x, y, s * 0.38);
+  core.addColorStop(0, gray(1));
+  core.addColorStop(1, gray(0));
+  ctx.fillStyle = core;
+  ctx.fillRect(x - s, y - s, 2 * s, 2 * s);
+
+  const rand = seeded(7);
+  const dots = 150;
+  for (const arm of [0, Math.PI]) {
+    for (let i = 0; i < dots; i++) {
+      const p = i / dots;
+      const r = s * (0.14 + p * 0.84);
+      const a = arm + p * Math.PI * 2.2 + (rand() - 0.5) * 0.35;
+      ctx.fillStyle = gray((0.9 - p * 0.55) * (0.7 + rand() * 0.3));
+      ctx.beginPath();
+      ctx.arc(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8, s * (0.055 - p * 0.03), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = rand() * Math.PI * 2;
+    const r = s * (0.5 + rand() * 0.5);
+    ctx.fillStyle = gray(0.75 + rand() * 0.25);
+    ctx.fillRect(x + Math.cos(a) * r, y + Math.sin(a) * r, 1, 1);
+  }
+}
+
+/** Disco visto de cima: trilhas, o eixo no meio e uma fatia acesa, o espaço que está pesando (DiSpace). */
+function drawRings(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  ctx.lineWidth = s * 0.07;
+  for (let k = 0; k < 6; k++) {
+    ctx.strokeStyle = gray(0.7 - k * 0.07);
+    ctx.beginPath();
+    ctx.arc(x, y, s * (0.3 + k * 0.13), 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  // fatia acesa: soma luz por cima das trilhas
+  ctx.globalCompositeOperation = "lighter";
+  ctx.fillStyle = gray(0.35);
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.arc(x, y, s, -1.9, -0.9);
+  ctx.closePath();
+  ctx.fill();
+  ctx.globalCompositeOperation = "source-over";
+  // eixo: um anel bem aceso com o furo vazio
+  ctx.strokeStyle = gray(0.95);
+  ctx.lineWidth = s * 0.06;
+  ctx.beginPath();
+  ctx.arc(x, y, s * 0.13, 0, Math.PI * 2);
+  ctx.stroke();
+}
+
+/** Coração (duas curvas), com a ponta de cima do meio em (x, y) e largura 2·s. */
+function heart(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.bezierCurveTo(x - s * 0.1, y - s * 0.6, x - s, y - s * 0.5, x - s, y + s * 0.05);
+  ctx.bezierCurveTo(x - s, y + s * 0.55, x - s * 0.35, y + s * 0.8, x, y + s * 1.15);
+  ctx.bezierCurveTo(x + s * 0.35, y + s * 0.8, x + s, y + s * 0.55, x + s, y + s * 0.05);
+  ctx.bezierCurveTo(x + s, y - s * 0.5, x + s * 0.1, y - s * 0.6, x, y);
+  ctx.fill();
+}
+
+/** Onde fica o coração da folha, em fração da área (para a cor de destaque acertar nele). */
+export const PAPER_HEART = { y: 0.5 + 0.36 * ART_FILL * 0.5, radius: 0.13 };
+
+/** Folha de papel inclinada, com linhas de texto e o coração embaixo (TRANSEX RP). */
+function drawPaper(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(-0.07);
+  ctx.fillStyle = gray(0.4);
+  ctx.beginPath();
+  ctx.roundRect(-0.62 * s, -0.86 * s, 1.24 * s, 1.72 * s, 0.06 * s);
+  ctx.fill();
+  // linhas de texto: buracos escuros na folha
+  ctx.fillStyle = gray(0.08);
+  for (const [top, width] of [[-0.6, 0.9], [-0.42, 0.9], [-0.24, 0.6]]) ctx.fillRect(-0.45 * s, top * s, width * s, 0.08 * s);
+  ctx.fillStyle = gray(1);
+  heart(ctx, 0, 0.2 * s, 0.3 * s);
+  ctx.restore();
+}
+
+/** Nuvem gorda com a base mais escura e uma nuvenzinha atrás (HAdvisory). */
+function drawClouds(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  const cloud = (cx: number, cy: number, k: number) => {
+    ctx.beginPath();
+    ctx.arc(cx - 0.36 * k, cy + 0.08 * k, 0.32 * k, 0, Math.PI * 2);
+    ctx.arc(cx + 0.04 * k, cy - 0.12 * k, 0.46 * k, 0, Math.PI * 2);
+    ctx.arc(cx + 0.44 * k, cy + 0.12 * k, 0.28 * k, 0, Math.PI * 2);
+    ctx.roundRect(cx - 0.68 * k, cy + 0.05 * k, 1.38 * k, 0.35 * k, 0.17 * k);
+    ctx.fill();
+  };
+  ctx.fillStyle = gray(0.45);
+  cloud(x - 0.45 * s, y - 0.6 * s, 0.42 * s);
+  ctx.fillStyle = gray(0.92);
+  cloud(x, y + 0.12 * s, s * 1.15);
+  // sombra embaixo: escurece só onde há nuvem (o fundo preto continua preto)
+  ctx.globalCompositeOperation = "multiply";
+  ctx.fillStyle = gray(0.6);
+  ctx.fillRect(x - s, y + 0.42 * s, 2 * s, s);
+  ctx.globalCompositeOperation = "source-over";
+}
+
+const ART_DRAW: Record<SceneKind, typeof drawGalaxy> = {
+  galaxy: drawGalaxy,
+  rings: drawRings,
+  paper: drawPaper,
+  clouds: drawClouds,
+};
+
+/** Desenho do projeto centrado na área. Uma função por tipo, criada uma vez (o AsciiField pede função estável). */
+export const PROJECT_ART = Object.fromEntries(
+  Object.entries(ART_DRAW).map(([kind, draw]) => [
+    kind,
+    ((ctx, cols, rows) => {
+      const { w, h } = squareUnits(ctx, cols, rows);
+      draw(ctx, w / 2, h / 2, (Math.min(w, h) / 2) * ART_FILL);
+    }) satisfies ShapeDrawer,
+  ]),
+) as Record<SceneKind, ShapeDrawer>;
