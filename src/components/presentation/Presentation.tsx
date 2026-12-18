@@ -223,7 +223,7 @@ export function Presentation({ controls, github, onClose }: PresentationProps) {
     >
       <div key={index} className={cx(styles.scene, leaving && styles.leaving)} role="group" aria-label={scene.label}>
         <SceneView
-          id={scene.id}
+          scene={scene}
           num={two(index + 1)}
           t={reduced ? Infinity : t}
           burst={burst}

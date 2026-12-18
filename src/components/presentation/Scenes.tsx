@@ -1,22 +1,25 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, type CSSProperties } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from "react";
 import { PRESENTATION } from "@/data/presentation";
 import { CONTACT, PROFILE } from "@/data/profile";
-import { PROJECTS } from "@/data/projects";
+import { PROJECTS, type Project } from "@/data/projects";
 import { CAREER, TIER_COLORS, type Tier } from "@/data/trophies";
 import { contributionGrid } from "@/lib/ascii/charts";
+import { hexToRgb } from "@/lib/ascii/dither";
 import { CELL_ASPECT, drawCube, type ShapeDrawer } from "@/lib/ascii/sample";
-import { drawCap, drawPad } from "@/lib/ascii/shapes";
+import { PAPER_HEART, PROJECT_ART, drawCap, drawPad } from "@/lib/ascii/shapes";
 import { cx } from "@/lib/cx";
 import type { GitHub } from "@/lib/live/types";
-import { AsciiField, type Burst } from "../ascii/AsciiField";
+import { brandVars } from "@/lib/theme";
+import { AsciiField, type Accent, type Burst } from "../ascii/AsciiField";
 import { Icon, type IconName } from "../Icon";
+import { ProjectMark } from "../ProjectMark";
 import styles from "./Presentation.module.css";
 
 // ===== lista de cenas =====
 // Cada cena tem um relógio próprio (`t`, em ms): o que aparece depende só dele, então pausar congela tudo.
-// Para criar uma cena: uma linha em SCENES e um caso em SceneView.
+// Para criar uma cena: uma linha em SCENES e um caso em SceneView. Os projetos entram sozinhos (um por projeto).
 
 /** Cena 1: quando a fala começa, ms por letra, pausa entre frases e o tempo parado no fim. */
 const TEXT_AT = 1700;
@@ -51,15 +54,25 @@ const STEPS = [
   { role: "Agora", place: PROFILE.work.title, period: "", text: PROFILE.work.text, project: "" },
 ];
 
-export type SceneId = "intro" | "education" | "experience" | "work" | "end";
+/** Cena de projeto: quanto dura e quando cada etiqueta de tecnologia entra (uma atrás da outra). */
+const PROJECT_MS = 7000;
+const TAGS_AT = 2400;
+const TAG_GAP = 110;
+
+/** Todos os projetos, na ordem do cadastro, sem o secreto: projeto novo entra sozinho na apresentação. */
+const SHOWN = PROJECTS.filter((p) => !p.secret);
+
+type SceneKind = "intro" | "education" | "experience" | "project" | "work" | "end";
+export type ShowScene = { id: string; kind: SceneKind; label: string; duration: number; project?: Project };
 
 /** Cenas na ordem. `duration` infinita = espera a pessoa (a cena final). */
-export const SCENES: { id: SceneId; label: string; duration: number }[] = [
-  { id: "intro", label: "Quem sou", duration: INTRO.duration },
-  { id: "education", label: "Formação", duration: 7000 },
-  { id: "experience", label: "Experiência", duration: LINE_AT + STEP_MS * STEPS.length + 2600 },
-  { id: "work", label: "Como eu trabalho", duration: 9500 },
-  { id: "end", label: "Fim", duration: Infinity },
+export const SCENES: ShowScene[] = [
+  { id: "intro", kind: "intro", label: "Quem sou", duration: INTRO.duration },
+  { id: "education", kind: "education", label: "Formação", duration: 7000 },
+  { id: "experience", kind: "experience", label: "Experiência", duration: LINE_AT + STEP_MS * STEPS.length + 2600 },
+  ...SHOWN.map((p) => ({ id: `project-${p.id}`, kind: "project" as const, label: p.name, duration: PROJECT_MS, project: p })),
+  { id: "work", kind: "work", label: "Como eu trabalho", duration: 9500 },
+  { id: "end", kind: "end", label: "Fim", duration: Infinity },
 ];
 
 // ===== desenhos em caracteres =====
@@ -117,7 +130,7 @@ const LINKS: { label: string; href: string; icon: IconName }[] = (
 // ===== cenas =====
 
 type SceneViewProps = {
-  id: SceneId;
+  scene: ShowScene;
   /** Número da cena na barra ("01", "02"...). */
   num: string;
   /** Relógio da cena (ms). Infinity = tudo pronto (movimento reduzido). */
@@ -131,13 +144,15 @@ type SceneViewProps = {
 };
 
 export function SceneView(props: SceneViewProps) {
-  switch (props.id) {
+  switch (props.scene.kind) {
     case "intro":
       return <IntroScene {...props} />;
     case "education":
       return <EducationScene {...props} />;
     case "experience":
       return <ExperienceScene {...props} />;
+    case "project":
+      return props.scene.project ? <ProjectScene {...props} project={props.scene.project} /> : null;
     case "work":
       return <WorkScene {...props} />;
     case "end":
@@ -280,6 +295,105 @@ function ExperienceScene({ num: n, t }: SceneViewProps) {
           );
         })}
       </ol>
+    </div>
+  );
+}
+
+/** Matiz e saturação de uma cor "#rrggbb" (para pintar os caracteres na cor da marca). */
+function tintOf(hex: string) {
+  const [r, g, b] = hexToRgb(hex).map((v) => v / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  const s = d / (1 - Math.abs(max + min - 1));
+  // marca em preto e branco: caracteres cinza
+  if (!d || s < 0.12) return { hue: 0, saturation: 0 };
+  const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { hue: Math.round(h * 60), saturation: Math.round(Math.min(0.95, s) * 100) };
+}
+
+/**
+ * Cenas dos projetos — uma por projeto: ondas com as cores da marca saem do desenho (como a abertura da
+ * página do projeto) e deixam o fundo tingido; o conceito do projeto em caracteres na cor da marca, a
+ * logo, a frase e as tecnologias.
+ */
+function ProjectScene({ num: n, t, burst, paused, project: p }: SceneViewProps & { project: Project }) {
+  const artRef = useRef<HTMLDivElement>(null);
+  const wavesRef = useRef<HTMLDivElement>(null);
+  const color = p.brand?.primary ?? p.accent;
+  const tint = useMemo(() => tintOf(color), [color]);
+  const accent = useMemo<Accent | null>(
+    () =>
+      p.scene?.kind === "paper"
+        ? { ...tintOf(p.scene.palette[2]), x: 0.5, y: PAPER_HEART.y, radius: PAPER_HEART.radius }
+        : null,
+    [p.scene],
+  );
+
+  // As ondas (e a luz do fundo) saem do centro do desenho, onde quer que ele esteja na tela.
+  useLayoutEffect(() => {
+    const place = () => {
+      const r = artRef.current?.getBoundingClientRect();
+      const w = wavesRef.current;
+      if (!r || !w) return;
+      w.style.setProperty("--ox", `${r.left + r.width / 2}px`);
+      w.style.setProperty("--oy", `${r.top + r.height / 2}px`);
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, []);
+
+  const still = !Number.isFinite(t);
+  const waves = [p.brand?.gradient[0] ?? p.palette[0], p.brand?.gradient[1] ?? p.accent];
+  const k = SHOWN.indexOf(p) + 1;
+
+  return (
+    <div className={styles.intro} style={{ "--pc": color, ...brandVars(p.brand) } as CSSProperties}>
+      <div ref={wavesRef} className={cx(styles.waves, still && styles.still, paused && styles.held)} aria-hidden>
+        {!still && waves.map((background, i) => <i key={i} style={{ background, "--n": i } as CSSProperties} />)}
+        <i className={styles.tint} style={{ "--n": 2 } as CSSProperties} />
+      </div>
+
+      <div ref={artRef} className={cx(styles.art, styles.projectArt)} data-burst>
+        <AsciiField
+          className={styles.field}
+          shape={p.scene ? PROJECT_ART[p.scene.kind] : cube}
+          cell={8}
+          decode={1100}
+          radius={130}
+          force={18}
+          hue={tint.hue}
+          saturation={tint.saturation}
+          accent={accent}
+          burst={burst}
+        />
+      </div>
+
+      <div className={styles.fade}>
+        <p className={cx(styles.kicker, styles.brandKicker, rise(t, 500))}>
+          {n} · Projeto{SHOWN.length > 1 && ` ${k} de ${SHOWN.length}`}
+        </p>
+        <div className={cx(styles.projectHead, rise(t, 800))}>
+          <span className={styles.mark}>
+            <ProjectMark project={p} />
+          </span>
+          <h2 className={cx(styles.title, styles.projectName)}>{p.name}</h2>
+        </div>
+        <p className={cx(styles.role, rise(t, 1100))}>
+          {p.kind} · {p.year} · <span className={styles.status}>{p.status}</span>
+        </p>
+        <p className={cx(styles.desc, rise(t, 1500))}>{p.desc}</p>
+        {p.tags.length > 0 && (
+          <div className={styles.tags}>
+            {p.tags.map((tag, i) => (
+              <b key={tag} className={cx("chip", rise(t, TAGS_AT + i * TAG_GAP))}>
+                {tag}
+              </b>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
