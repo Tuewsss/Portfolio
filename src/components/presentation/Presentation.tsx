@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Fragment,
   useEffect,
   useEffectEvent,
   useImperativeHandle,
@@ -10,16 +9,14 @@ import {
   type CSSProperties,
   type RefObject,
 } from "react";
-import { PRESENTATION } from "@/data/presentation";
-import { CONTACT, PROFILE } from "@/data/profile";
-import { CELL_ASPECT, drawCube, type ShapeDrawer } from "@/lib/ascii/sample";
-import { drawPad } from "@/lib/ascii/shapes";
 import { cx } from "@/lib/cx";
+import type { GitHub } from "@/lib/live/types";
 import { isReduced } from "@/lib/motion";
 import { sfx } from "@/lib/sound";
 import { unlock } from "@/lib/unlock";
-import { AsciiField, type Burst } from "../ascii/AsciiField";
-import { Icon, type IconName } from "../Icon";
+import type { Burst } from "../ascii/AsciiField";
+import { Icon } from "../Icon";
+import { SCENES, SceneView } from "./Scenes";
 import styles from "./Presentation.module.css";
 
 /** O que o Console manda para o player (teclado e controle passam pelo Console). */
@@ -36,74 +33,17 @@ export type PresentationControls = {
 
 type PresentationProps = {
   controls: RefObject<PresentationControls | null>;
+  /** Dados do GitHub (cena "Como eu trabalho"); null = cena só com as ferramentas. */
+  github: GitHub | null;
   /** Sai da apresentação (botão "Explorar o portfólio" ou Esc na cena final). */
   onClose: () => void;
 };
 
-// ===== linha do tempo =====
-
-/** Cena "Quem sou": quando a fala começa, ms por letra, pausa entre frases e o tempo parado no fim. */
-const TEXT_AT = 1700;
-const CHAR_MS = 36;
-const LINE_GAP = 420;
-const HOLD_MS = 2800;
 /** Saída de uma cena: a onda desfaz os caracteres e o texto some com desfoque. */
 const LEAVE_MS = 450;
 /** A barra de controles some depois deste tempo sem mexer em nada. */
 const BAR_IDLE = 2500;
-
-/** Quando cada frase começa a ser digitada e quanto dura a cena. */
-function introTimeline() {
-  let at = TEXT_AT;
-  const starts = PRESENTATION.phrase.map((s) => {
-    const start = at;
-    at += s.length * CHAR_MS + LINE_GAP;
-    return start;
-  });
-  return { starts, duration: at + HOLD_MS };
-}
-const INTRO = introTimeline();
-
-/** O controle em caracteres aparece quando a palavra `padWord` termina de ser digitada. */
-const PAD_LINE = PRESENTATION.padWord ? PRESENTATION.phrase.findIndex((s) => s.includes(PRESENTATION.padWord)) : -1;
-const PAD_AT =
-  PAD_LINE < 0
-    ? Infinity
-    : INTRO.starts[PAD_LINE] +
-      (PRESENTATION.phrase[PAD_LINE].indexOf(PRESENTATION.padWord) + PRESENTATION.padWord.length) * CHAR_MS;
-
-type SceneId = "intro" | "end";
-/** Cenas na ordem. `duration` infinita = espera a pessoa (a cena final). */
-const SCENES: { id: SceneId; label: string; duration: number }[] = [
-  { id: "intro", label: "Quem sou", duration: INTRO.duration },
-  { id: "end", label: "Fim", duration: Infinity },
-];
 const END = SCENES.length - 1;
-
-/** Quantas letras de uma frase já foram digitadas no instante `t`. */
-const typed = (t: number, start: number, length: number) =>
-  Math.max(0, Math.min(length, Math.floor((t - start) / CHAR_MS)));
-
-// ===== desenhos em caracteres =====
-
-const introCube: ShapeDrawer = (ctx, cols, rows) => drawCube(ctx, cols, rows, { size: 1 / 1.3 });
-const endCube: ShapeDrawer = (ctx, cols, rows) => drawCube(ctx, cols, rows, { size: 1 / 1.3 });
-/** Controle centrado na área (o desenho vai de -0,36 a 0,70 do tamanho na vertical). */
-const padShape: ShapeDrawer = (ctx, cols, rows) => {
-  ctx.setTransform(1 / CELL_ASPECT, 0, 0, 1, 0, 0);
-  const w = cols * CELL_ASPECT;
-  const s = Math.min(w / 1.75, rows / 1.15);
-  drawPad(ctx, w / 2, rows / 2 - 0.17 * s, s);
-};
-
-const LINKS: { label: string; href: string; icon: IconName }[] = (
-  [
-    { label: "E-mail", href: CONTACT.email ? `mailto:${CONTACT.email}` : "", icon: "mail" },
-    { label: "GitHub", href: CONTACT.github, icon: "code" },
-    { label: "LinkedIn", href: CONTACT.linkedin, icon: "linkedin" },
-    { label: "Instagram", href: CONTACT.instagram, icon: "instagram" },
-  ] as const
-).filter((l) => l.href);
 
 const two = (n: number) => String(n).padStart(2, "0");
 
@@ -113,7 +53,7 @@ const two = (n: number) => String(n).padStart(2, "0");
  * saída com a onda desfazendo os caracteres e entrada com a decodificação. Controles de player
  * embaixo (somem parados). Movimento reduzido: páginas paradas com "Próxima".
  */
-export function Presentation({ controls, onClose }: PresentationProps) {
+export function Presentation({ controls, github, onClose }: PresentationProps) {
   const [reduced] = useState(isReduced);
   const [index, setIndex] = useState(0);
   /** Relógio da cena atual (ms), atualizado ~30 vezes por segundo. */
@@ -282,11 +222,16 @@ export function Presentation({ controls, onClose }: PresentationProps) {
       aria-label="Apresentação do Mateus"
     >
       <div key={index} className={cx(styles.scene, leaving && styles.leaving)} role="group" aria-label={scene.label}>
-        {scene.id === "intro" ? (
-          <IntroScene t={reduced ? Infinity : t} burst={burst} paused={paused} />
-        ) : (
-          <EndScene burst={burst} onClose={onClose} onReplay={() => go(0)} />
-        )}
+        <SceneView
+          id={scene.id}
+          num={two(index + 1)}
+          t={reduced ? Infinity : t}
+          burst={burst}
+          paused={paused}
+          github={github}
+          onClose={onClose}
+          onReplay={() => go(0)}
+        />
       </div>
 
       {paused && (
@@ -363,110 +308,3 @@ export function Presentation({ controls, onClose }: PresentationProps) {
   );
 }
 
-// ===== cenas =====
-
-type SceneProps = { burst: Burst | null };
-
-/** Cena 1 — Quem sou: cubo em caracteres, nome e a fala digitada (com o controle em "fã de jogos"). */
-function IntroScene({ t, burst, paused }: SceneProps & { t: number; paused: boolean }) {
-  const { phrase, video } = PRESENTATION;
-  // Linha com o cursor: a última que já começou a ser digitada.
-  let current = -1;
-  INTRO.starts.forEach((s, i) => {
-    if (t >= s) current = i;
-  });
-
-  return (
-    <div className={styles.intro}>
-      <div className={styles.cube} data-burst>
-        {video ? (
-          <IntroVideo src={video} paused={paused} />
-        ) : (
-          <AsciiField className={styles.field} shape={introCube} cell={8} decode={1300} radius={130} force={18} burst={burst} />
-        )}
-      </div>
-
-      <div className={cx(styles.copy, styles.fade)}>
-        <p className={cx(styles.kicker, styles.rise, t >= 300 && styles.in)}>01 · Quem sou</p>
-        <h1 className={cx(styles.name, styles.rise, t >= 600 && styles.in)}>{PROFILE.name}</h1>
-        <p className={cx(styles.role, styles.rise, t >= 900 && styles.in)}>
-          {PROFILE.role} · {PROFILE.city}
-        </p>
-
-        <p className="sr-only">{phrase.join(" ")}</p>
-        <div className={styles.lines} aria-hidden>
-          {phrase.map((s, i) => {
-            const n = typed(t, INTRO.starts[i], s.length);
-            return (
-              <Fragment key={i}>
-                <p className={styles.line}>
-                  {s.slice(0, n)}
-                  {i === current && <i className={styles.caret} />}
-                  <span className={styles.ghost}>{s.slice(n)}</span>
-                </p>
-                {i === PAD_LINE && (
-                  <div className={styles.pad}>
-                    {t >= PAD_AT && (
-                      <AsciiField className={styles.padField} shape={padShape} cell={6} decode={700} radius={60} force={6} burst={burst} />
-                    )}
-                  </div>
-                )}
-              </Fragment>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** Vídeo opcional da cena 1 (o Mateus grava quando puder): acompanha a pausa do player. */
-function IntroVideo({ src, paused }: { src: string; paused: boolean }) {
-  const ref = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    const v = ref.current;
-    if (!v) return;
-    if (paused) v.pause();
-    else v.play().catch(() => {});
-  }, [paused]);
-  return <video ref={ref} className={styles.video} src={src} playsInline preload="auto" />;
-}
-
-/** Cena final — fica parada esperando a pessoa: explorar o portfólio, currículo, contatos, ver de novo. */
-function EndScene({ burst, onClose, onReplay }: SceneProps & { onClose: () => void; onReplay: () => void }) {
-  const { end, resume } = PRESENTATION;
-  return (
-    <div className={styles.end}>
-      <div className={styles.endCube} data-burst>
-        <AsciiField className={styles.field} shape={endCube} cell={6} decode={900} radius={90} force={12} burst={burst} />
-      </div>
-      <div className={styles.fade}>
-        <p className={styles.kicker}>Fim</p>
-        <h2 className={styles.endTitle}>{end.title}</h2>
-        <p className={styles.endText}>{end.text}</p>
-        <div className={cx("btns", styles.endBtns)}>
-          <button className="btn pri" data-end onClick={onClose}>
-            Explorar o portfólio
-          </button>
-          {resume && (
-            <a className="btn gh" data-end href={resume} download>
-              <Icon name="file" className={styles.btnIcon} /> Baixar currículo
-            </a>
-          )}
-          <button className="btn gh" data-end onClick={onReplay}>
-            Ver de novo
-          </button>
-        </div>
-        {LINKS.length > 0 && (
-          <div className={styles.links}>
-            {LINKS.map((l) => (
-              <a key={l.label} className={styles.link} data-end href={l.href} target="_blank" rel="noopener" aria-label={l.label} title={l.label}>
-                <Icon name={l.icon} />
-              </a>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}

@@ -77,10 +77,230 @@
   width: min(1180px, 100%);
 }
 
-.cube {
+/* desenho em caracteres da cena (cubo, capelo...) */
+.art {
   position: relative;
   width: clamp(200px, 32vmin, 360px);
   aspect-ratio: 620 / 678;
+}
+
+.capArt {
+  aspect-ratio: 1.25;
+}
+
+/* título das cenas 2 em diante */
+.title {
+  margin: 0;
+  font: 500 clamp(28px, 3.6vw, 48px)/1.1 var(--font-title);
+  letter-spacing: -0.01em;
+}
+
+/* ===== cena 2: formação ===== */
+.trophies {
+  display: grid;
+  gap: 12px;
+  margin-top: clamp(22px, 4vh, 36px);
+  max-width: 460px;
+}
+
+/* como a notificação de troféu do console */
+.trophy {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: rgba(10, 14, 28, 0.7);
+  backdrop-filter: blur(14px);
+}
+
+.trophy small {
+  display: block;
+  font-size: 12px;
+  color: var(--tc);
+}
+
+.trophy b {
+  display: block;
+  font-weight: 600;
+}
+
+.trophy span span {
+  display: block;
+  font-size: 14px;
+  color: var(--dim);
+}
+
+/* ===== cena 3: experiência ===== */
+.experience {
+  width: min(1100px, 100%);
+}
+
+.timeline {
+  position: relative;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 28px;
+  margin: clamp(36px, 7vh, 64px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* trilho cinza com a parte azul correndo por cima (--p = quanto já andou) */
+.timeline::before,
+.timeline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 8px;
+  height: 2px;
+  border-radius: 2px;
+}
+
+.timeline::before {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.timeline::after {
+  background: var(--blue);
+  box-shadow: 0 0 12px rgb(47 107 255 / 0.7);
+  transform: scaleX(var(--p));
+  transform-origin: left;
+}
+
+.stop {
+  position: relative;
+  padding-top: 34px;
+  opacity: 0.25;
+  transform: translateY(10px);
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s var(--ease);
+}
+
+.stop.lit {
+  opacity: 1;
+  transform: none;
+}
+
+.dot {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--dc);
+  background: var(--bg);
+  transition:
+    background 0.4s,
+    box-shadow 0.4s;
+}
+
+.lit .dot {
+  background: var(--dc);
+  box-shadow: 0 0 16px var(--dc);
+}
+
+/* a parada de agora pulsa */
+.now.lit .dot {
+  animation: beat 1.8s ease-in-out infinite;
+}
+
+.stop small {
+  display: block;
+  font: 600 12px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7fa4ff;
+}
+
+.stop b {
+  display: block;
+  margin-top: 6px;
+  font: 500 clamp(20px, 2vw, 26px)/1.2 var(--font-title);
+}
+
+.stop em {
+  display: block;
+  margin-top: 2px;
+  font-style: normal;
+  font-size: 14px;
+  color: var(--faint);
+}
+
+.stop span {
+  display: block;
+  margin-top: 8px;
+  max-width: 32ch;
+  font-size: 15px;
+  color: var(--dim);
+}
+
+/* ===== cena 5: como eu trabalho ===== */
+.work {
+  display: grid;
+  gap: clamp(22px, 4vh, 36px);
+  width: min(1100px, 100%);
+}
+
+/* calendário do ano: 53 semanas × 2 colunas de 0,62 da altura, em 7 linhas */
+.calendar {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9.4;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px clamp(28px, 5vw, 64px);
+  margin: 0;
+}
+
+.stats div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.stats dt {
+  font-size: 14px;
+  color: var(--dim);
+}
+
+.stats dd {
+  margin: 0;
+  font: 500 clamp(30px, 3.6vw, 46px)/1.1 var(--font-title);
+  font-variant-numeric: tabular-nums;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 32px;
+  margin-top: 24px;
+}
+
+.chips > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.chips small {
+  margin-right: 4px;
+  font: 600 12px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7fa4ff;
+}
+
+.chips b {
+  font-weight: 500;
 }
 
 .video {
@@ -410,6 +630,12 @@
   }
 }
 
+@keyframes beat {
+  50% {
+    box-shadow: 0 0 4px var(--dc);
+  }
+}
+
 /* ===== celular ===== */
 @media (max-width: 760px) {
   .scene {
@@ -424,8 +650,62 @@
     gap: 24px;
   }
 
-  .cube {
+  .art {
     width: 140px;
+  }
+
+  .capArt {
+    width: 170px;
+  }
+
+  .trophies {
+    margin-inline: auto;
+    text-align: left;
+  }
+
+  /* linha do tempo em pé: trilho à esquerda */
+  .timeline {
+    grid-auto-flow: row;
+    gap: 22px;
+    padding-left: 30px;
+  }
+
+  .timeline::before,
+  .timeline::after {
+    left: 6px;
+    right: auto;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    height: auto;
+  }
+
+  .timeline::after {
+    transform: scaleY(var(--p));
+    transform-origin: top;
+  }
+
+  .stop {
+    padding-top: 0;
+  }
+
+  .dot {
+    left: -30px;
+  }
+
+  /* metade do ano no celular: 26 semanas */
+  .calendar {
+    aspect-ratio: 4.6;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 20px;
+  }
+
+  .stats dd {
+    font-size: 28px;
   }
 
   .pad {

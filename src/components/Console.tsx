@@ -347,6 +347,8 @@ export function Console() {
       goView("perfil");
     }
     if (a === "boot") {
+      // Reiniciar = ligar o console de novo: o Recrutador volta a ver a apresentação ao entrar.
+      updateSave({ presented: false });
       controlCenter(false, true);
       setScreen("boot");
     }
@@ -676,7 +678,7 @@ export function Console() {
         />
       )}
 
-      {screen === "home" && overlay === "show" && <Presentation controls={show} onClose={closeShow} />}
+      {screen === "home" && overlay === "show" && <Presentation controls={show} github={github?.ok ? github.data : null} onClose={closeShow} />}
 
       {overlay === "launch" && launch && (
         <ProjectJourney

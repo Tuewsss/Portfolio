@@ -36,7 +36,7 @@ export function ControlCenter({ open, soundOn, calm, trophies, featureShow, onAc
     ["zen", "◭", "Modo vista", "Esconde a interface"],
     ["tro", "★", "Troféus", `${trophies} de ${TROPHIES.length}`],
     ...(featureShow ? [] : [show]),
-    ["boot", "↻", "Reiniciar", "Ver o boot de novo"],
+    ["boot", "↻", "Reiniciar", "Ligar o console de novo"],
     ["x", "×", "Fechar", "Esc ou ○"],
   ];
 
