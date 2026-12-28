@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <clipPath id="n"><path d="M136 36.400A92 92 0 0 1 120 219.700C104 196 126 184 128 160C130 128 106 118 112 88C116 66 138 60 136 36.400Z"/></clipPath>
+  <rect width="256" height="256" rx="48" fill="#0a0a0a"/>
+  <circle cx="128" cy="128" r="92" fill="#4a4a4a"/>
+  <path d="M136 36.400A92 92 0 0 0 120 219.700C104 196 126 184 128 160C130 128 106 118 112 88C116 66 138 60 136 36.400Z" fill="#e4e0d4"/>
+  <circle cx="76" cy="84" r="12" fill="#c4bfb0"/>
+  <circle cx="100" cy="62" r="6" fill="#c4bfb0"/>
+  <circle cx="88" cy="192" r="8" fill="#c4bfb0"/>
+  <circle cx="182" cy="80" r="13" fill="#363636"/>
+  <circle cx="172" cy="190" r="9" fill="#363636"/>
+  <circle cx="201" cy="104" r="5" fill="#363636"/>
+  <circle cx="88" cy="130" r="13" fill="#141414"/>
+  <circle cx="92" cy="125" r="4.5" fill="#f0f0f0"/>
+  <path d="M154 129q14 14 28 0" fill="none" stroke="#e4e0d4" stroke-width="9" stroke-linecap="round"/>
+  <path d="M106 156Q128 180 150 156" fill="none" stroke="#141414" stroke-width="9" stroke-linecap="round"/>
+  <path d="M106 156Q128 180 150 156" fill="none" stroke="#e4e0d4" stroke-width="9" stroke-linecap="round" clip-path="url(#n)"/>
+</svg>

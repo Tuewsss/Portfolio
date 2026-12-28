@@ -1,14 +1,9 @@
-// ====== EDITE AQUI: de onde vêm os dados "ao vivo" da tela Início ======
-// As chaves (tokens) ficam no .env.local, nunca aqui. Veja o modelo na pasta de apoio.
+// ====== EDITE AQUI: de onde vêm os dados "ao vivo" ======
+// As chaves (tokens) ficam no .env, nunca aqui.
 
 export const LIVE = {
-  /** Clima: cidade mostrada e coordenadas usadas na previsão (Open-Meteo, sem chave). */
-  weather: {
-    city: "Mãe d'Água, PB",
-    latitude: -7.2586,
-    longitude: -37.4269,
-    timezone: "America/Fortaleza",
-  },
+  /** Fuso do Mateus: define o "hoje" do gráfico de commits. */
+  timezone: "America/Fortaleza",
   /** GitHub: só repositórios públicos entram nos commits. */
   github: {
     user: "Tuewsss",

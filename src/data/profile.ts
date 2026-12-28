@@ -4,20 +4,26 @@ export const PROFILE = {
   name: "Mateus Monteiro Mendes",
   role: "Analista e Desenvolvedor de Sistemas",
   city: "Mãe d'Água",
-  /** Data de nascimento (AAAA-MM-DD). O "Nível" do perfil é a idade. */
-  birthDate: "2004-05-28",
   education: "Análise e Desenvolvimento de Sistemas",
+  school: "UNIFIP",
   graduation: "Setembro de 2026",
   studyingNow: "Alura",
   tools: ["VS Code", "Figma", "Git e GitHub"],
   /**
-   * Cartão "Trabalho atual" da tela Início.
-   * PROVISÓRIO: texto escrito pelo Claude, troque pelo seu.
+   * Da mais antiga para a mais recente. `period` e `text` vazios ("") ainda faltam: não mostrar na tela.
+   * `project` = id em data/projects.ts.
    */
-  work: {
-    title: "Construindo este portfólio",
-    text: "Desenvolvendo o console do portfólio em Next.js e estudando na Alura.",
-  },
+  experience: [
+    { role: "Estágio back-end", place: "Neuroteks", period: "", text: "", project: "" },
+    // PROVISÓRIO: texto escrito pelo Claude a partir do projeto da HAdvisory, troque pelo seu.
+    {
+      role: "Primeiro freela",
+      place: "HAdvisory",
+      period: "",
+      text: "Site institucional de uma consultoria de Cloud e DevOps, do layout ao ar.",
+      project: "hadvisory",
+    },
+  ],
 };
 
 /** Links de contato. Deixe vazio ("") o que não quiser mostrar. */

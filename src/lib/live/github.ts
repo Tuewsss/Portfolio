@@ -126,7 +126,7 @@ async function getPrivate(user: string, now: number): Promise<PrivateActivity | 
 
 /** "AAAA-MM-DD" no fuso do Mateus (o "hoje" do gráfico é o dia dele, não o do servidor). */
 const dayKey = new Intl.DateTimeFormat("en-CA", {
-  timeZone: LIVE.weather.timezone,
+  timeZone: LIVE.timezone,
   year: "numeric",
   month: "2-digit",
   day: "2-digit",
