@@ -1,10 +1,97 @@
-/* Reset básico. O visual do site ainda vai ser definido. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f7f6e8, #211e1b);
+  --ink: light-dark(#38322d, #e8e6d6);
+  --soft: light-dark(#6c645b, #a39d90);
+  --line: light-dark(#dfddcb, #3b3733);
+  /* Cápsula dos links: fundo e contorno. */
+  --mark: light-dark(#eceada, #2d2a26);
+  --edge: light-dark(#b9b5a2, #5f5a52);
+}
+
+/* Tema escolhido no botão. Sem escolha, vale o do sistema. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+  min-width: 0;
 }
 
 body {
   margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 18px/1.55 var(--font-newsreader);
+}
+
+a {
+  color: inherit;
+  text-decoration-color: var(--soft);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* Efeito dos links: uma cápsula de contorno fino abraça o texto, que fica pixelado. A cápsula fica fora do fluxo, então nada se move. */
+.pill {
+  position: relative;
+  white-space: nowrap;
+}
+
+.pill::before {
+  content: "";
+  position: absolute;
+  inset: -3px calc(-1 * var(--pill-x, 9px)) -1px;
+  /* Atrás de todo o texto da página, para não cobrir as palavras vizinhas. */
+  z-index: -1;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: linear-gradient(var(--mark), var(--bg));
+  opacity: 0;
+  transform: scale(0.94);
+  transition:
+    opacity 0.18s ease-out,
+    transform 0.18s ease-out;
+}
+
+a:focus-visible .pill > span {
+  filter: url("#pixelate");
+}
+
+a:focus-visible .pill::before {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: hover) {
+  a:hover .pill > span {
+    filter: url("#pixelate");
+  }
+
+  a:hover .pill::before {
+    opacity: 1;
+    transform: none;
+  }
+
+  a:hover:has(.pill) {
+    text-decoration-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill::before {
+    transition: none;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }

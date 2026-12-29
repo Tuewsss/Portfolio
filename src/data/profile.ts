@@ -2,6 +2,11 @@
 
 export const PROFILE = {
   name: "Mateus Monteiro Mendes",
+  /** Nome curto: título da página inicial. */
+  shortName: "Mateus Mendes",
+  /** Apresentação no começo da página inicial. */
+  intro:
+    "Sou desenvolvedor de sistemas e moro no interior da Paraíba. Faço aplicativos, bots e sites, e escrevo aqui sobre o que estou construindo.",
   role: "Analista e Desenvolvedor de Sistemas",
   city: "Mãe d'Água",
   education: "Análise e Desenvolvimento de Sistemas",
@@ -29,7 +34,7 @@ export const PROFILE = {
 /** Links de contato. Deixe vazio ("") o que não quiser mostrar. */
 export const CONTACT = {
   email: "",
-  github: "", // ex.: "https://github.com/seu-usuario"
+  github: "https://github.com/Tuewsss",
   linkedin: "",
   instagram: "",
 };

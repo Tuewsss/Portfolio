@@ -1,0 +1,34 @@
+.button {
+  font: inherit;
+  font-size: 16px;
+  color: var(--soft);
+  background: none;
+  border: 0;
+  min-height: 44px;
+  padding: 0 0 0 12px;
+  cursor: pointer;
+}
+
+.button:hover {
+  color: var(--ink);
+}
+
+.toLight,
+:root[data-theme="dark"] .toDark {
+  display: none;
+}
+
+:root[data-theme="dark"] .toLight {
+  display: inline;
+}
+
+/* Sem escolha salva: segue o tema do sistema. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .toDark {
+    display: none;
+  }
+
+  :root:not([data-theme]) .toLight {
+    display: inline;
+  }
+}
