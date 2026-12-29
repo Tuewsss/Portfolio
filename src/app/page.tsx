@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { LatestCommit } from "@/components/LatestCommit";
 import { LinkPill } from "@/components/LinkPill";
+import shell from "@/components/shell.module.css";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { CONTACT, PROFILE } from "@/data/profile";
 import { PROJECTS } from "@/data/projects";
@@ -21,17 +23,17 @@ export default async function Home() {
   const currentYear = await getCurrentYear();
 
   return (
-    <main className={styles.page}>
-      <header className={styles.header}>
+    <main className={shell.page}>
+      <header className={shell.header}>
         <h1>{PROFILE.shortName}</h1>
         <ThemeToggle />
       </header>
       <p className={styles.intro}>{PROFILE.intro}</p>
       <LatestCommit />
 
-      <section className={styles.section}>
+      <section className={shell.section}>
         <h2>Agora</h2>
-        <ul>
+        <ul className={styles.list}>
           {LATEST_UPDATES.map((u) => (
             <li key={u.date + u.text} className={styles.update}>
               <time dateTime={u.date}>{shortDate(u.date, currentYear)}</time>
@@ -41,29 +43,19 @@ export default async function Home() {
         </ul>
       </section>
 
-      <section className={styles.section}>
+      <section className={shell.section}>
         <h2>Projetos</h2>
-        <ul>
-          {PROJECTS.map((p) => {
-            const href = p.demo ?? p.repo;
-            const content = (
-              <>
-                <b>{href ? <LinkPill>{p.name}</LinkPill> : p.name}</b>
+        <ul className={styles.list}>
+          {PROJECTS.map((p) => (
+            <li key={p.id}>
+              <Link className={styles.project} href={`/projetos/${p.id}`} prefetch>
+                <b>
+                  <LinkPill>{p.name}</LinkPill>
+                </b>
                 <span className={styles.meta}>{p.short}</span>
-              </>
-            );
-            return (
-              <li key={p.id}>
-                {href ? (
-                  <a className={styles.project} href={href}>
-                    {content}
-                  </a>
-                ) : (
-                  <div className={styles.project}>{content}</div>
-                )}
-              </li>
-            );
-          })}
+              </Link>
+            </li>
+          ))}
         </ul>
       </section>
 

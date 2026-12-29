@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Newsreader } from "next/font/google";
 import { PixelFilter } from "@/components/LinkPill";
-import { THEME_SCRIPT } from "@/lib/theme";
+import { ThemeScript } from "@/components/ThemeScript";
 import "./globals.css";
 
 const newsreader = Newsreader({
@@ -21,7 +21,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     // O script do tema muda o <html> antes do React: por isso o suppressHydrationWarning.
     <html lang="pt-BR" className={newsreader.variable} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <ThemeScript />
       </head>
       <body>
         {children}
